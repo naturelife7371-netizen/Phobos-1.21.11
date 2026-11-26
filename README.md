@@ -1,17 +1,18 @@
 # Phobos / 3arthh4ck (1.21.11)
 
-An open-source utility mod for **Minecraft 1.21.11**, ported from the original **3arthqu4ke** codebase. Licensed under **GPL-3.0**.
+An open-source utility mod for **Minecraft 1.21.11**, ported from the original **3arthqu4ke** codebase.
 
-## Overview
+## Overview & Contact
 * **Target Version:** Minecraft 1.21.11
-* **License:** GNU General Public License v3.0
+* **Contact / Discord:** `husoeeee`
 
 ## Security Notice
-* Only download official builds from the [Releases](https://github.com) page or compile from source. Avoid unverified `.jar` files from third-party sources.
+* **Official Repository:** To our knowledge, no other developer has ported this to 1.21.11; alternative downloads may contain malicious payloads (RATs).
+* **Open Source:** The code is transparent and verifiable. Always build from source or use the official repository.
 
-## Building & Usage
-1. Clone the repository and build using Gradle.
-2. Place the `.jar` into your Minecraft `mods` folder. Press **Right Shift** to open ClickGUI.
-
-## Disclaimer
-For educational and authorized testing purposes only.
+## Quick Build
+```bash
+git clone https://github.com
+cd Phobos-1.21.11
+./gradlew build
+```
