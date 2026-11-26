@@ -1,15 +1,12 @@
 # Phobos / 3arthh4ck (1.21.11)
 
-<a href="https://discord.gg">
-  <img src="https://shields.io" height="38" alt="Discord">
-</a>
-
 ![Phobos](https://gstatic.com)
 
 An open-source utility mod for **Minecraft 1.21.11**, ported from the original **3arthqu4ke** codebase.
 
 ## Overview & Contact
 * **Target Version:** Minecraft 1.21.11
+* **Discord Server:** https://discord.gg/vjd6tgqfED
 * **Developer Contact:** `husoeeee`
 
 ## Security Notice
