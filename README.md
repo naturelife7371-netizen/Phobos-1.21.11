@@ -1,5 +1,7 @@
 # Phobos / 3arthh4ck (1.21.11)
 
+![Phobos](https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTZrJAwZIEU7guAz9PAN3JT2yXAB5cnSmUaxe-ekRr-Fg&s=10)
+
 An open-source utility mod for **Minecraft 1.21.11**, ported from the original **3arthqu4ke** codebase.
 
 ## Overview & Contact
@@ -8,11 +10,4 @@ An open-source utility mod for **Minecraft 1.21.11**, ported from the original *
 
 ## Security Notice
 * **Official Repository:** To our knowledge, no other developer has ported this to 1.21.11; alternative downloads may contain malicious payloads (RATs).
-* **Open Source:** The code is transparent and verifiable. Always build from source or use the official repository.
-
-## Quick Build
-```bash
-git clone https://github.com
-cd Phobos-1.21.11
-./gradlew build
-```
+* **Open Source:** The code is transparent and verifiable. Always rely on this official repository.
