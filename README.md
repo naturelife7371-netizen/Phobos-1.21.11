@@ -1,6 +1,5 @@
 # Phobos / 3arthh4ck (1.21.11)
 
-![Phobos](https://gstatic.com)
 
 An open-source utility mod for **Minecraft 1.21.11**, ported from the original **3arthqu4ke** codebase.
 
