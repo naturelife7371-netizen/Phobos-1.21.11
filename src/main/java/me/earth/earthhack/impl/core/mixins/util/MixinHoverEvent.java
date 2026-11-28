@@ -1,6 +1,7 @@
 package me.earth.earthhack.impl.core.mixins.util;
 
 import me.earth.earthhack.impl.core.ducks.util.IHoverEvent;
+import me.earth.earthhack.impl.core.hook.HoverEventHooks;
 import net.minecraft.text.HoverEvent;
 import org.spongepowered.asm.mixin.Mixin;
 

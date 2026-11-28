@@ -1,5 +1,6 @@
 package me.earth.earthhack.impl.core.mixins.network.client;
 
+import me.earth.earthhack.impl.core.hook.PacketOverrideHooks;
 import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 import org.spongepowered.asm.mixin.Mixin;

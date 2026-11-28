@@ -29,6 +29,7 @@ import me.earth.earthhack.impl.managers.thread.connection.ConnectionManager;
 import me.earth.earthhack.impl.managers.thread.holes.HoleManager;
 import me.earth.earthhack.impl.managers.thread.lookup.LookUpManager;
 import me.earth.earthhack.impl.managers.thread.safety.SafetyManager;
+import me.earth.earthhack.impl.modules.Caches;
 import me.earth.earthhack.impl.util.render.SplashScreenHelper;
 import me.earth.earthhack.pingbypass.PingBypass;
 
@@ -104,6 +105,11 @@ public class Managers
                 e.printStackTrace();
             }
         }
+
+        // Module caches must be wired before configs are refreshed: setting
+        // observers can send chat messages and touch module state while the
+        // config files are applied.
+        Caches.setManager(MODULES);
 
         SplashScreenHelper.setSubStep("Loading Plugins");
         PluginManager.getInstance().instantiatePlugins();

@@ -379,13 +379,17 @@ public abstract class MixinGuiNewChat implements IGuiNewChat
                 {
                     ChatHudLine newLine = new ChatHudLine(
                             this.currentTick(), itc, null, null);
-                    CHAT.get().animationMap.put(newLine,
-                            new TimeAnimation(CHAT.get().time.getValue(),
-                                -(MinecraftClient.getInstance().textRenderer
-                                        .getWidth(newLine.content().getString())),
-                                0,
-                                false,
-                                AnimationMode.LINEAR));
+                    Chat chat = CHAT.get();
+                    if (chat != null)
+                    {
+                        chat.animationMap.put(newLine,
+                                new TimeAnimation(chat.time.getValue(),
+                                    -(MinecraftClient.getInstance().textRenderer
+                                            .getWidth(newLine.content().getString())),
+                                    0,
+                                    false,
+                                    AnimationMode.LINEAR));
+                    }
                     list.add(last, newLine);
                     last++;
                 }

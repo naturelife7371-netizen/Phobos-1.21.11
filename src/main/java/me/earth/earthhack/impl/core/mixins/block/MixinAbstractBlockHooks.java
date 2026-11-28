@@ -69,8 +69,16 @@ public abstract class MixinAbstractBlockHooks
         Block block = (Object) this instanceof Block b ? b : null;
 
         CollisionEvent event = new CollisionEvent(pos, bb, entity, block);
-        JESUS.get().onCollision(event);
-        PHASE.get().onCollision(event);
+        Jesus jesus = JESUS.get();
+        if (jesus != null)
+        {
+            jesus.onCollision(event);
+        }
+        Phase phase = PHASE.get();
+        if (phase != null)
+        {
+            phase.onCollision(event);
+        }
 
         Box edited = event.getBB();
         if (edited != bb)

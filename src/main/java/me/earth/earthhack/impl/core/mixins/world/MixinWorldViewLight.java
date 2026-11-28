@@ -1,5 +1,6 @@
 package me.earth.earthhack.impl.core.mixins.world;
 
+import me.earth.earthhack.impl.core.hook.WorldViewLightHooks;
 import me.earth.earthhack.impl.modules.render.norender.NoRender;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.BlockRenderView;

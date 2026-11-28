@@ -5,7 +5,7 @@ import me.earth.earthhack.impl.core.ducks.network.IEnumConnectionState;
 import io.netty.buffer.ByteBuf;
 import me.earth.earthhack.impl.core.mixins.network.client.ICPacketPlayer;
 import me.earth.earthhack.impl.core.mixins.network.client.ICPacketPlayerTryUseItemOnBlock;
-import me.earth.earthhack.impl.core.mixins.network.client.PacketOverrideHooks;
+import me.earth.earthhack.impl.core.hook.PacketOverrideHooks;
 import me.earth.earthhack.pingbypass.protocol.PbPacket;
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.handler.EncoderHandler;

@@ -1,5 +1,6 @@
 package me.earth.earthhack.impl.core.mixins.world;
 
+import me.earth.earthhack.impl.core.hook.CollisionViewHooks;
 import me.earth.earthhack.impl.modules.player.blocktweaks.BlockTweaks;
 import net.minecraft.block.ShapeContext;
 import net.minecraft.block.BlockState;

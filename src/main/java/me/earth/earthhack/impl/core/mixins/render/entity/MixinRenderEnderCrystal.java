@@ -4,7 +4,7 @@ import me.earth.earthhack.impl.core.ducks.render.entity.IRenderEnderCrystal;
 
 import me.earth.earthhack.api.cache.ModuleCache;
 import me.earth.earthhack.api.event.bus.instance.Bus;
-import me.earth.earthhack.impl.core.mixins.render.model.EnderCrystalModelHooks;
+import me.earth.earthhack.impl.core.hook.EnderCrystalModelHooks;
 import me.earth.earthhack.impl.core.util.RenderManagerHooks;
 import me.earth.earthhack.impl.event.events.render.CrystalRenderEvent;
 import me.earth.earthhack.impl.modules.Caches;

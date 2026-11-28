@@ -1,6 +1,7 @@
 package me.earth.earthhack.impl.core.mixins.util;
 
 import me.earth.earthhack.impl.core.ducks.util.IClickEvent;
+import me.earth.earthhack.impl.core.hook.ClickEventHooks;
 import net.minecraft.text.ClickEvent;
 import org.spongepowered.asm.mixin.Mixin;
 

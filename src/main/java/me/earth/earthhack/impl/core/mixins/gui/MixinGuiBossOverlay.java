@@ -23,7 +23,8 @@ public abstract class MixinGuiBossOverlay {
         cancellable = true)
     public void renderHook(DrawContext context, CallbackInfo ci)
     {
-        if (NO_RENDER.get().boss.getValue())
+        NoRender noRender = NO_RENDER.get();
+        if (noRender != null && noRender.boss.getValue())
         {
             ci.cancel();
         }

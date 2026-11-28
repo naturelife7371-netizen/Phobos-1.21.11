@@ -1,6 +1,7 @@
 package me.earth.earthhack.impl.core.mixins.util;
 
 import me.earth.earthhack.impl.core.ducks.util.ITextComponentBase;
+import me.earth.earthhack.impl.core.hook.TextComponentHooks;
 import net.minecraft.text.Text;
 import org.spongepowered.asm.mixin.Mixin;
 
