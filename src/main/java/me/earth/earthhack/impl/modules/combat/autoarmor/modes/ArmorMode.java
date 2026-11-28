@@ -11,6 +11,7 @@ import me.earth.earthhack.impl.util.minecraft.InventoryUtil;
 import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.enchantment.Enchantments;
+import net.minecraft.registry.RegistryKeys;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.item.ItemStack;
 
@@ -37,7 +38,7 @@ public enum ArmorMode implements Globals
                     if (isArmor(stack))
                     {
                         int lvl = EnchantmentHelper.getLevel(
-                                mc.world.getRegistryManager().getEntryOrThrow(Enchantments.BLAST_PROTECTION), stack);
+                                mc.world.getRegistryManager().getOrThrow(RegistryKeys.ENCHANTMENT).getOrThrow(Enchantments.BLAST_PROTECTION), stack);
 
                         if (lvl > 0)
                         {
@@ -49,7 +50,7 @@ public enum ArmorMode implements Globals
                         empty.add(AutoArmor.fromSlot(i));
                     }
 
-                    if ((net.minecraft.enchantment.EnchantmentHelper.getLevel(mc.world.getRegistryManager().getEntryOrThrow(net.minecraft.enchantment.Enchantments.BINDING_CURSE), stack) > 0))
+                    if ((net.minecraft.enchantment.EnchantmentHelper.getLevel(mc.world.getRegistryManager().getOrThrow(RegistryKeys.ENCHANTMENT).getOrThrow(net.minecraft.enchantment.Enchantments.BINDING_CURSE), stack) > 0))
                     {
                         cursed.add(AutoArmor.fromSlot(i));
                     }
@@ -85,7 +86,7 @@ public enum ArmorMode implements Globals
                     float d = DamageUtil.getDamage(stack);
                     EquipmentSlot type = stack.get(DataComponentTypes.EQUIPPABLE).slot();
                     int blastLvL = EnchantmentHelper.getLevel(
-                            mc.world.getRegistryManager().getEntryOrThrow(Enchantments.BLAST_PROTECTION), stack);
+                            mc.world.getRegistryManager().getOrThrow(RegistryKeys.ENCHANTMENT).getOrThrow(Enchantments.BLAST_PROTECTION), stack);
 
                     if (blastLvL != 0)
                     {
@@ -94,7 +95,7 @@ public enum ArmorMode implements Globals
                     }
 
                     int lvl = EnchantmentHelper.getLevel(
-                            mc.world.getRegistryManager().getEntryOrThrow(Enchantments.PROTECTION), stack);
+                            mc.world.getRegistryManager().getOrThrow(RegistryKeys.ENCHANTMENT).getOrThrow(Enchantments.PROTECTION), stack);
 
                     if (blastLvL != 0)
                     {
@@ -207,7 +208,7 @@ public enum ArmorMode implements Globals
                 EquipmentSlot slot = AutoArmor.fromSlot(i);
                 if (!stack.isEmpty())
                 {
-                    if ((net.minecraft.enchantment.EnchantmentHelper.getLevel(mc.world.getRegistryManager().getEntryOrThrow(net.minecraft.enchantment.Enchantments.BINDING_CURSE), stack) > 0))
+                    if ((net.minecraft.enchantment.EnchantmentHelper.getLevel(mc.world.getRegistryManager().getOrThrow(RegistryKeys.ENCHANTMENT).getOrThrow(net.minecraft.enchantment.Enchantments.BINDING_CURSE), stack) > 0))
                     {
                         continue;
                     }
@@ -215,7 +216,7 @@ public enum ArmorMode implements Globals
                     if (isArmor(stack))
                     {
                         if (EnchantmentHelper.getLevel(
-                                mc.world.getRegistryManager().getEntryOrThrow(Enchantments.PROTECTION), stack) == 0)
+                                mc.world.getRegistryManager().getOrThrow(RegistryKeys.ENCHANTMENT).getOrThrow(Enchantments.PROTECTION), stack) == 0)
                         {
                             semi.add(slot);
                         }
@@ -254,12 +255,12 @@ public enum ArmorMode implements Globals
                     float d = DamageUtil.getDamage(stack);
                     EquipmentSlot type = stack.get(DataComponentTypes.EQUIPPABLE).slot();
                     int lvl = EnchantmentHelper.getLevel(
-                            mc.world.getRegistryManager().getEntryOrThrow(Enchantments.PROTECTION), stack);
+                            mc.world.getRegistryManager().getOrThrow(RegistryKeys.ENCHANTMENT).getOrThrow(Enchantments.PROTECTION), stack);
 
                     if (lvl >= 4)
                     {
                         lvl += EnchantmentHelper.getLevel(
-                                mc.world.getRegistryManager().getEntryOrThrow(Enchantments.BLAST_PROTECTION), stack);
+                                mc.world.getRegistryManager().getOrThrow(RegistryKeys.ENCHANTMENT).getOrThrow(Enchantments.BLAST_PROTECTION), stack);
                     }
 
                     compute(stack, map, type, i, lvl, d, prio, threshold);
@@ -302,7 +303,7 @@ public enum ArmorMode implements Globals
             ItemStack elytra = InventoryUtil.get(6);
             if (!elytra.isEmpty()
                 && (elytra.isOf(Items.ELYTRA)
-                    || (net.minecraft.enchantment.EnchantmentHelper.getLevel(mc.world.getRegistryManager().getEntryOrThrow(net.minecraft.enchantment.Enchantments.BINDING_CURSE), elytra) > 0)))
+                    || (net.minecraft.enchantment.EnchantmentHelper.getLevel(mc.world.getRegistryManager().getOrThrow(RegistryKeys.ENCHANTMENT).getOrThrow(net.minecraft.enchantment.Enchantments.BINDING_CURSE), elytra) > 0)))
             {
                 // handling of taking off the
                 // armor should be done somewhere else
@@ -323,7 +324,7 @@ public enum ArmorMode implements Globals
                         && AutoArmor.curseCheck(stack, curse))
                 {
                     int lvl = EnchantmentHelper.getLevel(
-                            mc.world.getRegistryManager().getEntryOrThrow(Enchantments.UNBREAKING), stack) + 1;
+                            mc.world.getRegistryManager().getOrThrow(RegistryKeys.ENCHANTMENT).getOrThrow(Enchantments.UNBREAKING), stack) + 1;
 
                     int dura = DamageUtil.getDamage(stack) * lvl;
 

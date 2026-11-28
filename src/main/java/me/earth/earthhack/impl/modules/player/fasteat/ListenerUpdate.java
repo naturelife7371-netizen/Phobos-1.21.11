@@ -4,6 +4,7 @@ import me.earth.earthhack.api.event.events.Stage;
 import me.earth.earthhack.impl.event.events.network.MotionUpdateEvent;
 import me.earth.earthhack.impl.event.listeners.ModuleListener;
 import me.earth.earthhack.impl.modules.player.fasteat.mode.FastEatMode;
+import me.earth.earthhack.impl.util.network.PacketUtil;
 import me.earth.earthhack.pingbypass.PingBypass;
 import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
@@ -22,6 +23,11 @@ final class ListenerUpdate extends ModuleListener<FastEat, MotionUpdateEvent>
     @Override
     public void invoke(MotionUpdateEvent event)
     {
+        if (mc.player == null || mc.getNetworkHandler() == null)
+        {
+            return;
+        }
+
         if (event.getStage() == Stage.PRE
                 && module.mode.getValue() == FastEatMode.Update
                 && module.isValid(mc.player.getActiveItem()))
@@ -37,7 +43,8 @@ final class ListenerUpdate extends ModuleListener<FastEat, MotionUpdateEvent>
             }
 
             mc.player.networkHandler.sendPacket(
-                    new PlayerInteractItemC2SPacket(hand, 0,
+                    new PlayerInteractItemC2SPacket(hand,
+                            PacketUtil.nextSequence(),
                             mc.player.getYaw(), mc.player.getPitch()));
         }
         else if (event.getStage() == Stage.POST
@@ -58,7 +65,8 @@ final class ListenerUpdate extends ModuleListener<FastEat, MotionUpdateEvent>
             PingBypass.sendToActualServer(new PlayerActionC2SPacket(
                     PlayerActionC2SPacket.Action.RELEASE_USE_ITEM,
                     BlockPos.ORIGIN,
-                    Direction.DOWN));
+                    Direction.DOWN,
+                    PacketUtil.nextSequence()));
 
             mc.player.stopUsingItem();
         }

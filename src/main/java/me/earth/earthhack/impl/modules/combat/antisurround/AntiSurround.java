@@ -495,6 +495,8 @@ public class AntiSurround extends ObbyListenerModule<ListenerObby>
         this.placeBlock(on, onFacing);
         if (blocking != null)
         {
+            // ObbyModule sends this attack outside the normal rotation flow.
+            this.rotations = RotationUtil.getRotations(blocking);
             this.attacking = PlayerInteractEntityC2SPacket.attack(blocking, mc.player.isSneaking());
         }
 

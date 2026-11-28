@@ -8,6 +8,7 @@ import me.earth.earthhack.impl.modules.combat.legswitch.modes.LegAutoSwitch;
 import me.earth.earthhack.impl.util.math.rotation.RotationUtil;
 import me.earth.earthhack.impl.util.minecraft.DamageUtil;
 import me.earth.earthhack.impl.util.minecraft.InventoryUtil;
+import me.earth.earthhack.impl.util.network.PacketUtil;
 import me.earth.earthhack.impl.util.thread.Locks;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.entity.Entity;
@@ -105,10 +106,10 @@ final class ListenerSpawnObject extends
                     InventoryUtil.switchTo(slot);
 
                     player.networkHandler.sendPacket(
-                        new PlayerInteractBlockC2SPacket(
-                            hand,
-                             new net.minecraft.util.hit.BlockHitResult(new net.minecraft.util.math.Vec3d(targetPos.getX() + (float) finalResult.getPos().x, targetPos.getY() + (float) finalResult.getPos().y, targetPos.getZ() + (float) finalResult.getPos().z), finalResult.getSide(), targetPos, false),
-                             0));
+                        PacketUtil.placePacket(hand,
+                            new BlockHitResult(
+                                finalResult.getPos(),
+                                finalResult.getSide(), targetPos, false)));
 
                     player.networkHandler.sendPacket(
                         new HandSwingC2SPacket(hand));

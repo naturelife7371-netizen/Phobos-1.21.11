@@ -51,6 +51,7 @@ public class FastEat extends Module
     protected boolean isValid(ItemStack stack)
     {
         return stack != null
+                && mc.player != null
                 && mc.player.isUsingItem()
                 && (stack.contains(net.minecraft.component.DataComponentTypes.FOOD)
                     || stack.getItem() instanceof PotionItem

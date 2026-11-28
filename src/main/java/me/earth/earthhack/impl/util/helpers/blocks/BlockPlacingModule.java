@@ -185,6 +185,17 @@ public abstract class BlockPlacingModule extends DisablingModule
                     false));
         }
 
+        // The caller may have passed a missed ray (world origin) or a hit
+        // belonging to another block. 1.21.11 bounds-checks the hit vector
+        // against 'on', so rebuild it against the requested face instead.
+        if (hitVec == null
+                || hitVec.x < on.getX() || hitVec.x > on.getX() + 1
+                || hitVec.y < on.getY() || hitVec.y > on.getY() + 1
+                || hitVec.z < on.getZ() || hitVec.z > on.getZ() + 1)
+        {
+            hitVec = faceHitVec(on, facing);
+        }
+
         float[] f = RayTraceUtil.hitVecToPlaceVec(on, hitVec);
         Hand hand = InventoryUtil.getHand(slot);
         packets.add(PacketUtil.placePacket(hand,

@@ -229,6 +229,9 @@ public class Auto32k extends Module {
                         if (rotate.getValue()) {
                             rotateToPos(hopperPos.up(), null);
                         }
+                        // Legacy spoofing alone is not a real look packet;
+                        // strict servers need the target rotation on record.
+                        PacketUtil.doRotation(hopperPos.up());
                         mc.interactionManager.attackBlock(hopperPos.up(), mc.player.getHorizontalFacing());
                         mc.interactionManager.attackBlock(hopperPos.up(), mc.player.getHorizontalFacing());
                         mc.player.swingHand(Hand.MAIN_HAND);
@@ -302,6 +305,9 @@ public class Auto32k extends Module {
                         if (rotate.getValue()) {
                             rotateToPos(hopperPos.up(), null);
                         }
+                        // Legacy spoofing alone is not a real look packet;
+                        // strict servers need the target rotation on record.
+                        PacketUtil.doRotation(hopperPos.up());
                         mc.interactionManager.attackBlock(hopperPos.up(), mc.player.getHorizontalFacing());
                         mc.interactionManager.attackBlock(hopperPos.up(), mc.player.getHorizontalFacing());
                         mc.player.swingHand(Hand.MAIN_HAND);
@@ -790,12 +796,22 @@ public class Auto32k extends Module {
                     }
                 case HOPPER:
                     runHopperStep();
+                    // runPlaceStep() may reset the whole sequence; never
+                    // overwrite PRE with DISPENSER on a stale null state.
+                    if (!this.isEnabled() || finalDispenserData == null) {
+                        break;
+                    }
                     currentStep = Step.DISPENSER;
                     if ((actionsThisTick >= delayDispenser.getValue() && !placeTimer.passed(delay.getValue()))) {
                         break;
                     }
                 case DISPENSER:
                     runDispenserStep();
+                    if (!this.isEnabled()
+                            || finalDispenserData == null
+                            || finalDispenserData.getHelpingPos() == null) {
+                        break;
+                    }
                     boolean quickCheck = !mc.world.getBlockState(finalDispenserData.getHelpingPos()).isReplaceable();
                     if ((actionsThisTick >= delayDispenser.getValue() && !placeTimer.passed(delay.getValue())) || (currentStep != Step.DISPENSER_HELPING && currentStep != Step.CLICK_DISPENSER)) {
                         break;
@@ -843,7 +859,7 @@ public class Auto32k extends Module {
     }
 
     private void placeRedstone() {
-        if (!this.isEnabled()) {
+        if (!this.isEnabled() || finalDispenserData == null) {
             return;
         }
 
@@ -856,7 +872,7 @@ public class Auto32k extends Module {
     }
 
     private void clickDispenser() {
-        if (!this.isEnabled()) {
+        if (!this.isEnabled() || finalDispenserData == null) {
             return;
         }
 
@@ -1526,6 +1542,9 @@ public class Auto32k extends Module {
     }
 
     public static void rightClickBlock(BlockPos pos, Vec3d vec, Hand hand, Direction direction, boolean packet, boolean swing) {
+        // The Rotate setting controls visual/motion spoofing; this real look
+        // packet is required so the server sees us interacting with the face.
+        PacketUtil.doRotation(vec);
         if (packet) {
             float f = (float)(vec.x - (double)pos.getX());
             float f1 = (float)(vec.y - (double)pos.getY());

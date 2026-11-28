@@ -317,21 +317,41 @@ public class Speedmine extends Module
     }
 
     /**
-     * Sends an PlayerActionC2SPacket.Action.ABORT_DESTROY_BLOCK PlayerActionC2SPacket for the
-     * current pos and resets the playerController.
+     * Sends an ABORT_DESTROY_BLOCK action for the current pos and resets the
+     * local breaking state.
      */
     public void abortCurrentPos()
     {
+        if (pos == null)
+        {
+            reset();
+            return;
+        }
+
         AUTO_MINE.computeIfPresent(a -> a.addToBlackList(pos));
-        mc.player.networkHandler.sendPacket(PacketUtil.actionPacket(
-                                PlayerActionC2SPacket.Action.ABORT_DESTROY_BLOCK,
-                                pos,
-                                facing));
+        Direction dir = facing == null ? Direction.DOWN : facing;
+        PlayerActionC2SPacket abort = PacketUtil.actionPacket(
+                PlayerActionC2SPacket.Action.ABORT_DESTROY_BLOCK,
+                pos,
+                dir);
+
+        if (event.getValue())
+        {
+            mc.player.networkHandler.sendPacket(abort);
+        }
+        else
+        {
+            NetworkUtil.sendPacketNoEvent(abort, false);
+        }
 
         ((IPlayerControllerMP) mc.interactionManager).setIsHittingBlock(false);
         ((IPlayerControllerMP) mc.interactionManager).setCurBlockDamageMP(0.0f);
-        mc.world.setBlockBreakingInfo(this.mc.player.getId(), pos, -1);
-        mc.player.resetTicksSinceLastAttack();
+        if (mc.world != null && mc.player != null)
+        {
+            mc.world.setBlockBreakingInfo(mc.player.getId(), pos, -1);
+            mc.player.resetTicksSinceLastAttack();
+        }
+
         reset();
     }
 
@@ -409,10 +429,16 @@ public class Speedmine extends Module
                                       boolean toAir,
                                       boolean withRotations)
     {
+        if (pos == null)
+        {
+            return false;
+        }
+
+        Direction dir = facing == null ? Direction.DOWN : facing;
         PlayerActionC2SPacket stop = PacketUtil.actionPacket(
                 PlayerActionC2SPacket.Action.STOP_DESTROY_BLOCK,
                 pos,
-                facing);
+                dir);
 
         if (toAir)
         {
@@ -423,10 +449,12 @@ public class Speedmine extends Module
         if (withRotations
                 && rotate.getValue()
                 && limitRotations.getValue()
-                && !RotationUtil.isLegit(pos, facing))
+                && !RotationUtil.isLegit(pos, dir))
         {
             limitRotationPacket = stop;
-            limitRotationSlot = mc.player.getInventory().getSelectedSlot();
+            limitRotationSlot = mc.player == null
+                    ? -1
+                    : mc.player.getInventory().getSelectedSlot();
             return false;
         }
 
@@ -441,7 +469,7 @@ public class Speedmine extends Module
 
         if (mode.getValue() == MineMode.Fast)
         {
-            fastHelper.sendAbortStart(pos, facing);
+            fastHelper.sendAbortStart(pos, dir);
         }
 
         onSendPacket();
@@ -505,28 +533,28 @@ public class Speedmine extends Module
     {
         if (pos != null)
         {
+            Direction dir = facing == null ? Direction.DOWN : facing;
             if (mode.getValue() == MineMode.Instant)
             {
                 mc.player.networkHandler.sendPacket(PacketUtil.actionPacket(
-                            PlayerActionC2SPacket.Action.STOP_DESTROY_BLOCK, pos, facing));
-                sendStopDestroy(pos, facing, false);
-                if (mode.getValue() == MineMode.Instant)
-                {
-                    mc.player.networkHandler.sendPacket(PacketUtil.actionPacket(
-                            PlayerActionC2SPacket.Action.ABORT_DESTROY_BLOCK, pos, facing));
-                }
+                        PlayerActionC2SPacket.Action.STOP_DESTROY_BLOCK, pos, dir));
+                sendStopDestroy(pos, dir, false);
+                mc.player.networkHandler.sendPacket(PacketUtil.actionPacket(
+                        PlayerActionC2SPacket.Action.ABORT_DESTROY_BLOCK, pos, dir));
             }
             else if (mode.getValue() == MineMode.Civ)
             {
-                sendStopDestroy(pos, facing, false);
+                sendStopDestroy(pos, dir, false);
             }
         }
     }
 
     public void tryBreak() {
         int breakSlot;
-        if (!pausing && ((breakSlot = findBreakSlot()) != -1 || requireBreakSlot.getValue())) {
+        if (!pausing && pos != null
+                && ((breakSlot = findBreakSlot()) != -1 || requireBreakSlot.getValue())) {
             boolean toAir = this.toAir.getValue();
+            Direction dir = facing == null ? Direction.DOWN : facing;
             Locks.acquire(Locks.PLACE_SWITCH_LOCK, () ->
             {
                 int lastSlot = mc.player.getInventory().getSelectedSlot();
@@ -537,7 +565,7 @@ public class Speedmine extends Module
                 PlayerActionC2SPacket packet = PacketUtil.actionPacket(
                         PlayerActionC2SPacket.Action.STOP_DESTROY_BLOCK,
                         pos,
-                        facing);
+                        dir);
 
                 if (toAir)
                 {

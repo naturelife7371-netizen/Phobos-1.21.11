@@ -17,6 +17,7 @@ import me.earth.earthhack.impl.util.text.TextColor;
 import net.minecraft.client.gui.screen.ingame.InventoryScreen;
 import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.enchantment.Enchantments;
+import net.minecraft.registry.RegistryKeys;
 import net.minecraft.item.Items;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.item.Item;
@@ -308,7 +309,7 @@ final class ListenerTick extends ModuleListener<AutoArmor, TickEvent>
         for (int i = 5; i < 9; i++)
         {
             ItemStack stack = mc.player.currentScreenHandler.getSlot(i).getStack();
-            if (EnchantmentHelper.getLevel(mc.world.getRegistryManager().getEntryOrThrow(Enchantments.MENDING), stack) != 0)
+            if (EnchantmentHelper.getLevel(mc.world.getRegistryManager().getOrThrow(RegistryKeys.ENCHANTMENT).getOrThrow(Enchantments.MENDING), stack) != 0)
             {
                 float percent = DamageUtil.getPercent(stack);
                 if (percent > ((Setting<Integer>) module.damages[i - 5]).getValue())
@@ -348,7 +349,7 @@ final class ListenerTick extends ModuleListener<AutoArmor, TickEvent>
         for (int i = 5; i < 9; i++)
         {
             ItemStack stack = mc.player.currentScreenHandler.getSlot(i).getStack();
-            if (EnchantmentHelper.getLevel(mc.world.getRegistryManager().getEntryOrThrow(Enchantments.MENDING), stack) != 0)
+            if (EnchantmentHelper.getLevel(mc.world.getRegistryManager().getOrThrow(RegistryKeys.ENCHANTMENT).getOrThrow(Enchantments.MENDING), stack) != 0)
             {
                 float percent = DamageUtil.getPercent(stack);
                 stacks.add(new DamageStack(stack, percent, i));

@@ -10,6 +10,7 @@ import me.earth.earthhack.impl.util.math.RayTraceUtil;
 import me.earth.earthhack.impl.util.math.StopWatch;
 import me.earth.earthhack.impl.util.math.rotation.RotationUtil;
 import me.earth.earthhack.impl.util.minecraft.InventoryUtil;
+import me.earth.earthhack.impl.util.network.PacketUtil;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.decoration.EndCrystalEntity;
 import net.minecraft.item.Items;
@@ -83,9 +84,14 @@ public class Snowballer extends Module {
         if (shouldThrow && (timer.passed(delay.getValue()) || delay.getValue() == 0) && InventoryUtil.isHolding(Items.SNOWBALL)) {
             shouldThrow = false;
             boolean offhand = mc.player.getOffHandStack().getItem() == Items.SNOWBALL;
+            // Send a real look packet so strict servers see us aiming at the
+            // crystal, and use the same yaw/pitch in the use-item packet.
+            PacketUtil.doRotation(rotations);
+            float yaw = rotations != null ? rotations[0] : mc.player.getYaw();
+            float pitch = rotations != null ? rotations[1] : mc.player.getPitch();
             PlayerInteractItemC2SPacket packet =
                     new PlayerInteractItemC2SPacket(offhand ? Hand.OFF_HAND : Hand.MAIN_HAND,
-                    0, mc.player.getYaw(), mc.player.getPitch());
+                    PacketUtil.nextSequence(), yaw, pitch);
             mc.player.networkHandler.sendPacket(packet);
             if (swap.getValue() && back.getValue()) {
                 InventoryUtil.switchTo(lastSlot);

@@ -5,8 +5,10 @@ import me.earth.earthhack.impl.event.listeners.ModuleListener;
 import me.earth.earthhack.impl.managers.Managers;
 import me.earth.earthhack.impl.util.math.rotation.RotationUtil;
 import me.earth.earthhack.impl.util.minecraft.DamageUtil;
+import me.earth.earthhack.impl.util.minecraft.InventoryUtil;
 import me.earth.earthhack.impl.util.minecraft.Swing;
 import me.earth.earthhack.impl.util.network.PacketUtil;
+import me.earth.earthhack.impl.util.thread.Locks;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Hand;
@@ -38,34 +40,60 @@ final class ListenerGameLoop extends ModuleListener<KillAura, GameLoopEvent>
             && module.cps.getValue() > 20
             && module.timer.passed((long) (1000.0 / module.cps.getValue())))
         {
-            if (multi)
+            final int last = mc.player.getInventory().getSelectedSlot();
+            int found = -1;
+            if (module.silent.getValue()
+                && !ListenerMotion.isWeapon(mc.player.getMainHandStack()))
             {
-                int packets = 0;
-                for (PlayerEntity player : new java.util.ArrayList<net.minecraft.entity.player.PlayerEntity>(mc.world.getPlayers()))
+                found = ListenerMotion.findSlot();
+            }
+            final int swordSlot = found;
+
+            if (swordSlot != -1)
+            {
+                Locks.acquire(Locks.PLACE_SWITCH_LOCK,
+                        () -> InventoryUtil.switchTo(swordSlot));
+            }
+
+            try
+            {
+                if (multi)
                 {
-                    if (module.isValid(player)
-                            && module.isInRange(Managers.POSITION.getVec(),
-                                                player))
+                    int packets = 0;
+                    for (PlayerEntity player : new java.util.ArrayList<net.minecraft.entity.player.PlayerEntity>(mc.world.getPlayers()))
                     {
-                        PacketUtil.attack(player);
-                        if (++packets >= module.packets.getValue())
+                        if (module.isValid(player)
+                                && module.isInRange(Managers.POSITION.getVec(),
+                                                    player))
                         {
-                            break;
+                            PacketUtil.attack(player);
+                            if (++packets >= module.packets.getValue())
+                            {
+                                break;
+                            }
                         }
                     }
                 }
-            }
-            else
-            {
-                for (int i = 0; i < module.packets.getValue(); i++)
+                else
                 {
-                    PacketUtil.attack(module.target);
-                }
+                    for (int i = 0; i < module.packets.getValue(); i++)
+                    {
+                        PacketUtil.attack(module.target);
+                    }
 
-                if (module.swing.getValue() == Swing.Client
-                    || module.swing.getValue() == Swing.Full)
+                    if (module.swing.getValue() == Swing.Client
+                        || module.swing.getValue() == Swing.Full)
+                    {
+                        Swing.Client.swing(Hand.MAIN_HAND);
+                    }
+                }
+            }
+            finally
+            {
+                if (swordSlot != -1)
                 {
-                    Swing.Client.swing(Hand.MAIN_HAND);
+                    Locks.acquire(Locks.PLACE_SWITCH_LOCK,
+                            () -> InventoryUtil.switchTo(last));
                 }
             }
 

@@ -1,9 +1,12 @@
 package me.earth.earthhack.impl.modules.render.norender;
 
+import me.earth.earthhack.api.cache.ModuleCache;
 import me.earth.earthhack.api.module.Module;
 import me.earth.earthhack.api.module.util.Category;
 import me.earth.earthhack.api.setting.Setting;
 import me.earth.earthhack.api.setting.settings.BooleanSetting;
+import me.earth.earthhack.impl.modules.Caches;
+import me.earth.earthhack.impl.modules.movement.phase.Phase;
 import net.minecraft.entity.EquipmentSlot;
 
 import java.util.HashSet;
@@ -13,6 +16,8 @@ import java.util.Set;
 //TODO: NoRender Spectators
 public class NoRender extends Module
 {
+    private static final ModuleCache<Phase> PHASE =
+            Caches.getModule(Phase.class);
     protected final Setting<Boolean> fire         =
             register(new BooleanSetting("Fire", true));
     protected final Setting<Boolean> entityFire         =
@@ -37,6 +42,8 @@ public class NoRender extends Module
             register(new BooleanSetting("NoFog", true));
     protected final Setting<Boolean> blocks       =
             register(new BooleanSetting("Blocks", true));
+    protected final Setting<Boolean> phaseBlocks =
+            register(new BooleanSetting("PhaseBlocks", false));
     protected final Setting<Boolean> advancements =
             register(new BooleanSetting("Advancements", false));
     protected final Setting<Boolean> critParticles =
@@ -74,6 +81,7 @@ public class NoRender extends Module
         this.listeners.add(new ListenerSpawnObject(this));
         this.listeners.add(new ListenerTick(this));
         this.listeners.add(new ListenerRenderEntities(this));
+        this.listeners.add(new ListenerPhaseBlocks(this));
         this.setData(new NoRenderData(this));
     }
 
@@ -135,6 +143,17 @@ public class NoRender extends Module
     public boolean showBarriers()
     {
         return this.isEnabled() && barriers.getValue();
+    }
+
+    public boolean renderPhaseBlocks()
+    {
+        return this.isEnabled()
+                && blocks.getValue()
+                && phaseBlocks.getValue()
+                && mc.player != null
+                && mc.world != null
+                && PHASE.isEnabled()
+                && PHASE.get().isPhasing();
     }
 
     public boolean dynamicFov()

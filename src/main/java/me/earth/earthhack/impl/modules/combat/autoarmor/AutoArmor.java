@@ -32,6 +32,7 @@ import me.earth.earthhack.impl.util.minecraft.entity.EntityUtil;
 import me.earth.earthhack.impl.util.thread.Locks;
 import me.earth.earthhack.pingbypass.input.Mouse;
 import net.minecraft.enchantment.EnchantmentHelper;
+import net.minecraft.registry.RegistryKeys;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.decoration.EndCrystalEntity;
 import net.minecraft.entity.ItemEntity;
@@ -400,7 +401,7 @@ public class AutoArmor extends Module
      */
     public static boolean curseCheck(ItemStack stack, boolean check)
     {
-        return !check || !(net.minecraft.enchantment.EnchantmentHelper.getLevel(mc.world.getRegistryManager().getEntryOrThrow(net.minecraft.enchantment.Enchantments.BINDING_CURSE), stack) > 0);
+        return !check || !(net.minecraft.enchantment.EnchantmentHelper.getLevel(mc.world.getRegistryManager().getOrThrow(RegistryKeys.ENCHANTMENT).getOrThrow(net.minecraft.enchantment.Enchantments.BINDING_CURSE), stack) > 0);
     }
 
     /**

@@ -210,6 +210,9 @@ public abstract class ObbyModule extends BlockPlacingModule
                     }
                 }
 
+                // The attack packet is sent outside the placement packet
+                // list; it still needs a legitimate look at its target.
+                PacketUtil.doRotation(rotations);
                 PingBypass.sendToActualServer(attacking);
                 Swing.Packet.swing(Hand.MAIN_HAND);
 

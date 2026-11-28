@@ -15,6 +15,7 @@ import me.earth.earthhack.impl.modules.player.fasteat.FastEat;
 import me.earth.earthhack.impl.modules.player.fasteat.mode.FastEatMode;
 import me.earth.earthhack.impl.modules.player.spectate.Spectate;
 import me.earth.earthhack.impl.util.minecraft.ICachedDamage;
+import me.earth.earthhack.impl.util.network.PacketUtil;
 import me.earth.earthhack.impl.util.thread.EnchantmentUtil;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
@@ -306,7 +307,8 @@ public abstract class MixinEntityLivingBase extends MixinEntity
             itemUseTimeLeft = 0;
             ((ClientPlayerEntity) base).networkHandler.sendPacket(
                 new PlayerInteractItemC2SPacket(
-                    base.getActiveHand(), 0, base.getYaw(), base.getPitch()));
+                    base.getActiveHand(), PacketUtil.nextSequence(),
+                    base.getYaw(), base.getPitch()));
         }
         else
         {

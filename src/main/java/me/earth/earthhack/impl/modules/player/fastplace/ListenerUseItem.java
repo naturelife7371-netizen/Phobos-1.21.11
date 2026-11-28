@@ -2,6 +2,7 @@ package me.earth.earthhack.impl.modules.player.fastplace;
 
 import me.earth.earthhack.impl.event.events.network.PacketEvent;
 import me.earth.earthhack.impl.event.listeners.ModuleListener;
+import me.earth.earthhack.impl.util.network.PacketUtil;
 import me.earth.earthhack.pingbypass.PingBypass;
 import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerInteractItemC2SPacket;
@@ -37,11 +38,18 @@ final class ListenerUseItem extends
                         event.getPacket().getYaw(),
                         event.getPacket().getPitch()));
         sending = false;
+        int sequence = event.getPacket().getSequence();
+        if (sequence == 0)
+        {
+            sequence = PacketUtil.nextSequence();
+        }
+
         PingBypass.sendToActualServer(
                 new PlayerActionC2SPacket(
                         PlayerActionC2SPacket.Action.RELEASE_USE_ITEM,
                         BlockPos.ORIGIN,
-                        Direction.DOWN));
+                        Direction.DOWN,
+                        sequence));
     }
 
 }

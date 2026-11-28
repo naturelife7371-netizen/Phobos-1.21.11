@@ -8,6 +8,7 @@ import me.earth.earthhack.impl.managers.Managers;
 import me.earth.earthhack.impl.modules.combat.autocrystal.modes.SwingTime;
 import me.earth.earthhack.impl.modules.combat.autocrystal.util.WeaknessSwitch;
 import me.earth.earthhack.impl.util.minecraft.Swing;
+import me.earth.earthhack.impl.util.network.PacketUtil;
 import me.earth.earthhack.impl.util.thread.Locks;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.decoration.EndCrystalEntity;
@@ -65,6 +66,8 @@ public class HelperInstantAttack implements Globals
                 Swing.Packet.swing(Hand.MAIN_HAND);
             }
 
+            // Instant spawn attacks bypass the motion rotation flow entirely.
+            PacketUtil.doRotation(entityIn);
             mc.player.networkHandler.sendPacket(p);
 
             if (module.breakSwing.getValue() == SwingTime.Post)

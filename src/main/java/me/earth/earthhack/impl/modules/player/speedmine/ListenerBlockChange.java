@@ -41,10 +41,11 @@ final class ListenerBlockChange extends
             && module.shouldAbort
             && module.mode.getValue() == MineMode.Instant)
         {
+            Direction facing = module.facing == null ? Direction.DOWN : module.facing;
             mc.player.networkHandler.sendPacket(PacketUtil.actionPacket(
                     PlayerActionC2SPacket.Action.START_DESTROY_BLOCK,
                     module.pos,
-                    Direction.DOWN));
+                    facing));
             module.shouldAbort = false;
         }
     }

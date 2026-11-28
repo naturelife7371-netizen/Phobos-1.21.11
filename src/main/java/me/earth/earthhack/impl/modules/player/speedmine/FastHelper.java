@@ -36,13 +36,13 @@ public class FastHelper implements Globals {
                 module.sentPacket = false;
                 timer.reset();
 
-                if (state.getBlock() != Blocks.AIR
-                        && module.resetFastOnAir.getValue()
-                    || state.getBlock() != Blocks.AIR
-                        && module.resetFastOnNonAir.getValue()) {
+                boolean air = state.getBlock() == Blocks.AIR;
+                if (air && module.resetFastOnAir.getValue()
+                        || !air && module.resetFastOnNonAir.getValue()) {
+                    Direction facing = module.facing == null ? Direction.DOWN : module.facing;
                     PlayerActionC2SPacket abort = PacketUtil.actionPacket(
                         PlayerActionC2SPacket.Action.ABORT_DESTROY_BLOCK,
-                        module.pos, module.facing);
+                        module.pos, facing);
 
                     if (module.event.getValue()) {
                         mc.player.networkHandler.sendPacket(abort);

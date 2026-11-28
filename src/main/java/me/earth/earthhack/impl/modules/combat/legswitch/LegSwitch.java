@@ -34,7 +34,6 @@ import me.earth.earthhack.impl.util.minecraft.blocks.BlockUtil;
 import me.earth.earthhack.impl.util.minecraft.blocks.states.BlockStateHelper;
 import me.earth.earthhack.impl.util.network.PacketUtil;
 import me.earth.earthhack.impl.util.thread.Locks;
-import me.earth.earthhack.pingbypass.PingBypass;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.decoration.EndCrystalEntity;
@@ -42,7 +41,6 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.block.Blocks;
 import net.minecraft.item.Items;
 import net.minecraft.network.packet.c2s.play.HandSwingC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerInteractBlockC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
 import net.minecraft.util.math.Direction;
@@ -393,11 +391,7 @@ public class LegSwitch extends RemovingItemAddingModule
             int finalWeakSlot = weakSlot;
             Runnable runnable = () ->
             {
-                mc.player.networkHandler.sendPacket(
-                        new PlayerMoveC2SPacket.LookAndOnGround(
-                                bRotations[0],
-                                bRotations[1],
-                                mc.player.isOnGround(), false));
+                PacketUtil.doRotation(bRotations);
 
                 int lastSlot = mc.player.getInventory().getSelectedSlot();
                 if (finalWeakSlot != -1)
@@ -459,6 +453,8 @@ public class LegSwitch extends RemovingItemAddingModule
 
             if (bRotations != null && finalCrystal != null)
             {
+                // POST attacks do not pass through the PRE rotation flow.
+                PacketUtil.doRotation(bRotations);
                 mc.player.networkHandler.sendPacket(
                         PlayerInteractEntityC2SPacket.attack(finalCrystal, mc.player.isSneaking()));
                 mc.player.networkHandler.sendPacket(
@@ -471,24 +467,23 @@ public class LegSwitch extends RemovingItemAddingModule
                 for (int i = 0; i < finalPath.getPath().length; i++)
                 {
                     Ray ray = finalPath.getPath()[i];
-                    if (i != 0 && obbyRotate.getValue() == Rotate.Packet)
-                    {
-                        Managers.ROTATION.setBlocking(true);
-                        float[] r = ray.getRotations();
-                        PingBypass.sendToActualServer(
-                                PacketUtil.rotation(r[0], r[1],
-                                        mc.player.isOnGround()));
-                        Managers.ROTATION.setBlocking(false);
-                    }
+                    // Each obby click needs a real look packet; obbyRotate
+                    // only controls the visual/motion spoof mode.
+                    Managers.ROTATION.setBlocking(true);
+                    PacketUtil.doRotation(ray.getRotations());
+                    Managers.ROTATION.setBlocking(false);
 
                     float[] f = RayTraceUtil.hitVecToPlaceVec(
                             ray.getPos(), ray.getResult().getPos());
 
                     mc.player.networkHandler.sendPacket(
-                        new PlayerInteractBlockC2SPacket(
-                            hand,
-                             new net.minecraft.util.hit.BlockHitResult(new net.minecraft.util.math.Vec3d(ray.getPos().getX() + f[0], ray.getPos().getY() + f[1], ray.getPos().getZ() + f[2]), ray.getFacing(), ray.getPos(), false),
-                             0));
+                        PacketUtil.placePacket(hand,
+                            new net.minecraft.util.hit.BlockHitResult(
+                                new net.minecraft.util.math.Vec3d(
+                                    ray.getPos().getX() + f[0],
+                                    ray.getPos().getY() + f[1],
+                                    ray.getPos().getZ() + f[2]),
+                                ray.getFacing(), ray.getPos(), false)));
 
                     if (setBlockState.getValue())
                     {
@@ -548,9 +543,10 @@ public class LegSwitch extends RemovingItemAddingModule
             }
 
             PlayerInteractBlockC2SPacket place =
-                    new PlayerInteractBlockC2SPacket(hand,
-                             new net.minecraft.util.hit.BlockHitResult(new net.minecraft.util.math.Vec3d(targetPos.getX() + (float) result.getPos().x, targetPos.getY() + (float) result.getPos().y, targetPos.getZ() + (float) result.getPos().z), result.getSide(), targetPos, false),
-                             0);
+                    PacketUtil.placePacket(hand,
+                        new net.minecraft.util.hit.BlockHitResult(
+                            result.getPos(),
+                            result.getSide(), targetPos, false));
 
             HandSwingC2SPacket animation = new HandSwingC2SPacket(hand);
 

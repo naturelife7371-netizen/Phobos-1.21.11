@@ -185,6 +185,9 @@ public class BedBomb extends Module
     }
 
     public static void rightClickBlock(BlockPos pos, Vec3d vec, Hand hand, Direction direction, boolean packet) {
+        // Rotate for real before every bed interaction. The Rotate setting
+        // only controls visual/motion spoofing, not server-visible look.
+        PacketUtil.doRotation(vec);
         if (packet) {
             float f = (float)(vec.x - (double)pos.getX());
             float f1 = (float)(vec.y - (double)pos.getY());

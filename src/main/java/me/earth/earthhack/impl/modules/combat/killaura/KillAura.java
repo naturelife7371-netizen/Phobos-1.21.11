@@ -115,6 +115,8 @@ public class KillAura extends EntityTypeModule
         register(new BooleanSetting("Hold-Mouse", false));
     protected final Setting<AuraSwitch> autoSwitch =
         register(new EnumSetting<>("AutoSwitch", AuraSwitch.None));
+    protected final Setting<Boolean> silent =
+        register(new BooleanSetting("Silent", false));
 
     protected final RotationSmoother rotationSmoother =
             new RotationSmoother(Managers.ROTATION);
@@ -128,6 +130,7 @@ public class KillAura extends EntityTypeModule
     protected Vec3d eff;
     protected Vec3d pos;
     protected int slot;
+    protected boolean silentSwitch;
 
     public KillAura()
     {
@@ -351,9 +354,14 @@ public class KillAura extends EntityTypeModule
             return false;
         }
 
-        return !swordOnly.getValue()
+        if (!swordOnly.getValue()
             || mc.player.getMainHandStack().isIn(ItemTags.SWORDS)
-            || mc.player.getMainHandStack().getItem() instanceof AxeItem;
+            || mc.player.getMainHandStack().getItem() instanceof AxeItem)
+        {
+            return true;
+        }
+
+        return silent.getValue() && ListenerMotion.findSlot() != -1;
     }
 
     protected void releaseShield()

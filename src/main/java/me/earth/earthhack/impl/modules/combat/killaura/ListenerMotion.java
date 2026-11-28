@@ -82,9 +82,21 @@ final class ListenerMotion extends ModuleListener<KillAura, MotionUpdateEvent>
         }
 
         module.slot = -1;
+        module.silentSwitch = false;
         if (module.autoSwitch.getValue() != AuraSwitch.None)
         {
             module.slot = findSlot();
+        }
+
+        if (module.silent.getValue()
+            && !isWeapon(mc.player.getMainHandStack()))
+        {
+            int swordSlot = findSlot();
+            if (swordSlot != -1)
+            {
+                module.slot = swordSlot;
+                module.silentSwitch = true;
+            }
         }
 
         boolean passed = passedDelay(module, module.slot);
@@ -299,15 +311,21 @@ final class ListenerMotion extends ModuleListener<KillAura, MotionUpdateEvent>
                 InventoryUtil.switchTo(slot);
             }
 
-            module.ourCrit = true;
-            mc.interactionManager.attackEntity(mc.player, entity);
-            module.ourCrit = false;
-
-            module.swing.getValue().swing(Hand.MAIN_HAND);
-
-            if (module.autoSwitch.getValue() != AuraSwitch.Keep && slot != -1)
+            try
             {
-                InventoryUtil.switchTo(last);
+                module.ourCrit = true;
+                mc.interactionManager.attackEntity(mc.player, entity);
+                module.ourCrit = false;
+
+                module.swing.getValue().swing(Hand.MAIN_HAND);
+            }
+            finally
+            {
+                if ((module.autoSwitch.getValue() != AuraSwitch.Keep
+                        || module.silentSwitch) && slot != -1)
+                {
+                    InventoryUtil.switchTo(last);
+                }
             }
         });
 
@@ -376,7 +394,7 @@ final class ListenerMotion extends ModuleListener<KillAura, MotionUpdateEvent>
                 || module.timer.passed((long) (1000.0 / module.cps.getValue()));
     }
 
-    private static int findSlot()
+    static int findSlot()
     {
         int slot = -1;
         int bestSharp = -1;
@@ -397,6 +415,12 @@ final class ListenerMotion extends ModuleListener<KillAura, MotionUpdateEvent>
         }
 
         return slot;
+    }
+
+    static boolean isWeapon(ItemStack stack)
+    {
+        return stack.isIn(ItemTags.SWORDS)
+            || stack.getItem() instanceof AxeItem;
     }
 
 }

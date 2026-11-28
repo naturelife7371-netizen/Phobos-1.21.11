@@ -8,6 +8,7 @@ import me.earth.earthhack.impl.managers.Managers;
 import me.earth.earthhack.impl.modules.movement.elytraflight.mode.ElytraMode;
 import me.earth.earthhack.impl.util.minecraft.InventoryUtil;
 import me.earth.earthhack.impl.util.minecraft.MovementUtil;
+import me.earth.earthhack.impl.util.network.PacketUtil;
 import me.earth.earthhack.impl.util.thread.Locks;
 import net.minecraft.item.Items;
 import net.minecraft.entity.EquipmentSlot;
@@ -67,7 +68,7 @@ final class ListenerMotion extends
 
                             InventoryUtil.switchTo(slot);
 
-                            mc.player.networkHandler.sendPacket(new PlayerInteractItemC2SPacket(hand, 0, mc.player.getYaw(), mc.player.getPitch()));
+                            mc.player.networkHandler.sendPacket(new PlayerInteractItemC2SPacket(hand, PacketUtil.nextSequence(), mc.player.getYaw(), mc.player.getPitch()));
                             mc.player.swingHand(hand);
 
                             if (module.rocketSwitchBack.getValue()) {

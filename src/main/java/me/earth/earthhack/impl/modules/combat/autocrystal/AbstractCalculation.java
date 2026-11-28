@@ -25,6 +25,7 @@ import me.earth.earthhack.impl.util.math.rotation.RotationUtil;
 import me.earth.earthhack.impl.util.minecraft.DamageUtil;
 import me.earth.earthhack.impl.util.minecraft.InventoryUtil;
 import me.earth.earthhack.impl.util.minecraft.Swing;
+import me.earth.earthhack.impl.util.network.PacketUtil;
 import me.earth.earthhack.impl.util.minecraft.blocks.states.BlockStateHelper;
 import me.earth.earthhack.impl.util.minecraft.entity.EntityUtil;
 import me.earth.earthhack.impl.util.misc.MutableWrapper;
@@ -563,6 +564,10 @@ public abstract class AbstractCalculation<T extends CrystalData>
                     Swing.Packet.swing(Hand.MAIN_HAND);
                 }
 
+                // This break path sends the attack directly; the rotation
+                // manager only rewrites the next motion packet, so the server
+                // sees an attack with no matching look unless we send one.
+                PacketUtil.doRotation(entity);
                 mc.player.networkHandler.sendPacket(PlayerInteractEntityC2SPacket.attack(entity, mc.player.isSneaking()));
 
                 if (module.pseudoSetDead.getValue())

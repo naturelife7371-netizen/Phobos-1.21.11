@@ -83,6 +83,14 @@ public class ValuePreset extends ModulePreset<Module>
             }
 
             JsonElement element = Jsonable.parse(setting.toJson());
+            if ("Enabled".equalsIgnoreCase(setting.getName())
+                    && !PingBypassSupport.isPingBypassModule(module))
+            {
+                // Logout/shutdown disables are runtime-only on 1.21.11;
+                // persist the last state the user actually selected.
+                element = Jsonable.parse(
+                        Boolean.toString(module.isEnabledForConfig()));
+            }
             preset.getValues().put(setting.getName(), element);
         }
 

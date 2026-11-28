@@ -17,8 +17,12 @@ final class ListenerDigging extends
     @Override
     public void invoke(PacketEvent.Send<PlayerActionC2SPacket> event)
     {
-        if (module.cancel.getValue()
-                && mc.player.getActiveItem().contains(net.minecraft.component.DataComponentTypes.FOOD))
+        if (mc.player == null || !module.cancel.getValue())
+        {
+            return;
+        }
+
+        if (module.isValid(mc.player.getActiveItem()))
         {
             PlayerActionC2SPacket packet = event.getPacket();
             if (packet.getAction() == PlayerActionC2SPacket.Action.RELEASE_USE_ITEM

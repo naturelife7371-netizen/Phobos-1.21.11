@@ -308,7 +308,10 @@ public class AutoMine extends BlockAddingModule implements IAutomine
         this.current = pos;
         // Prevents Reset from getting called by Speedmine.
         this.attacking = true;
-        assert facing != null;
+        if (facing == null)
+        {
+            facing = Direction.DOWN;
+        }
         mc.interactionManager.attackBlock(pos, facing);
         this.attacking = false;
         this.timer.reset();

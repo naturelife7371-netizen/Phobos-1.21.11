@@ -7,6 +7,7 @@ import me.earth.earthhack.impl.modules.combat.legswitch.LegSwitch;
 import me.earth.earthhack.impl.util.math.RayTraceUtil;
 import me.earth.earthhack.impl.util.math.rotation.RotationUtil;
 import me.earth.earthhack.impl.util.minecraft.InventoryUtil;
+import me.earth.earthhack.impl.util.network.PacketUtil;
 import me.earth.earthhack.impl.util.thread.Locks;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.Entity;
@@ -109,9 +110,16 @@ final class PreCrystalFunction implements AntiSurroundFunction, Globals
             {
                 int lastSlot = mc.player.getInventory().getSelectedSlot();
                 module.cooldownBypass.getValue().switchTo(crystalSlot);
+                // The pre-crystal path bypasses the normal placement rotation
+                // flow, so look at the target block before sending the click.
+                PacketUtil.doRotation(module.rotations);
                 mc.player.networkHandler.sendPacket(
-                    new PlayerInteractBlockC2SPacket(
-                        h, new net.minecraft.util.hit.BlockHitResult(new net.minecraft.util.math.Vec3d(down.getX() + f[0], down.getY() + f[1], down.getZ() + f[2]), finalResult.getSide(), down, false), 0));
+                    PacketUtil.placePacket(h,
+                        new BlockHitResult(
+                            new Vec3d(down.getX() + f[0],
+                                      down.getY() + f[1],
+                                      down.getZ() + f[2]),
+                            finalResult.getSide(), down, false)));
                 module.cooldownBypass.getValue().switchBack(
                     lastSlot, crystalSlot);
             });

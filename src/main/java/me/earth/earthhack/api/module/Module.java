@@ -38,6 +38,10 @@ public abstract class Module extends SettingContainer
     protected final List<Listener<?>> listeners = new ArrayList<>();
     private final AtomicBoolean enableCheck = new AtomicBoolean();
     private final AtomicBoolean inOnEnable  = new AtomicBoolean();
+    /** Enabled state written to configs. Automatic logout/shutdown
+     *  disables must not overwrite the state the user actually saved. */
+    private volatile boolean configEnabled;
+    private final AtomicBoolean suppressConfigState = new AtomicBoolean();
 
     private final Setting<String> name;
     private final Setting<Bind> bind =
@@ -113,6 +117,10 @@ public abstract class Module extends SettingContainer
         }
 
         enableCheck.set(event.getValue());
+        if (!suppressConfigState.get())
+        {
+            configEnabled = event.getValue();
+        }
         if (event.getValue() && !Bus.EVENT_BUS.isSubscribed(this))
         {
             inOnEnable.set(true);
@@ -175,6 +183,21 @@ public abstract class Module extends SettingContainer
         {
             enabled.setValue(false);
         }
+    }
+
+    /**
+     * Marks an automatic logout/death/shutdown disable. The module still
+     * turns off at runtime, but the saved Enabled value stays untouched so
+     * the module is restored on the next launch, as on 1.12.2.
+     */
+    public final void suppressConfigState(boolean suppress)
+    {
+        suppressConfigState.set(suppress);
+    }
+
+    public final boolean isEnabledForConfig()
+    {
+        return configEnabled;
     }
 
     public final void load()

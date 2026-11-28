@@ -64,13 +64,22 @@ final class ListenerMotion extends ModuleListener<Speedmine, MotionUpdateEvent>
                 int slot = module.limitRotationSlot;
                 module.cooldownBypass.getValue().switchTo(slot);
 
+                Packet<?> toSend = packet;
+                if (packet instanceof net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket)
+                {
+                    net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket p =
+                            (net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket) packet;
+                    toSend = me.earth.earthhack.impl.util.network.PacketUtil.actionPacket(
+                            p.getAction(), p.getPos(), p.getDirection());
+                }
+
                 if (module.event.getValue())
                 {
-                    mc.player.networkHandler.sendPacket(packet);
+                    mc.player.networkHandler.sendPacket(toSend);
                 }
                 else
                 {
-                    NetworkUtil.sendPacketNoEvent(packet, false);
+                    NetworkUtil.sendPacketNoEvent(toSend, false);
                 }
 
                 module.cooldownBypass.getValue().switchBack(last, slot);

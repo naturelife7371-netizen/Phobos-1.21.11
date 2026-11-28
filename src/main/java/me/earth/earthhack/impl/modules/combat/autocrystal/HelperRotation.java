@@ -17,6 +17,7 @@ import me.earth.earthhack.impl.modules.combat.offhand.modes.OffhandMode;
 import me.earth.earthhack.impl.modules.player.suicide.Suicide;
 import me.earth.earthhack.impl.util.helpers.blocks.modes.PlaceSwing;
 import me.earth.earthhack.impl.util.helpers.blocks.modes.Rotate;
+import me.earth.earthhack.impl.util.helpers.blocks.BlockPlacingModule;
 import me.earth.earthhack.impl.util.math.RayTraceUtil;
 import me.earth.earthhack.impl.util.math.StopWatch;
 import me.earth.earthhack.impl.util.math.raytrace.Ray;
@@ -505,8 +506,20 @@ public class HelperRotation implements Globals
                         Managers.ROTATION.setBlocking(false);
                     }
 
+                    // dumbRay() produces a missed hit at the world origin.
+                    // Never place with that vector: rebuild a valid hit on
+                    // the actual target face (1.21.11 validates the bounds).
+                    Vec3d hitVec = ray.getResult().getPos();
+                    if (ray.getResult().getType()
+                                != net.minecraft.util.hit.HitResult.Type.BLOCK
+                        || !ray.getResult().getBlockPos().equals(ray.getPos()))
+                    {
+                        hitVec = BlockPlacingModule.faceHitVec(
+                                ray.getPos(), ray.getFacing());
+                    }
+
                     float[] f = RayTraceUtil.hitVecToPlaceVec(
-                            ray.getPos(), ray.getResult().getPos());
+                            ray.getPos(), hitVec);
 
                     mc.player.networkHandler.sendPacket(
                             PacketUtil.placePacket(hand,

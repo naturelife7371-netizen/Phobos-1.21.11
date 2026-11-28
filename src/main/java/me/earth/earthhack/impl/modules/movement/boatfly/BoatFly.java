@@ -135,7 +135,7 @@ public class BoatFly extends Module
                 PlayerInteractEntityC2SPacket.interact(
                         riding, mc.player.isSneaking(), Hand.MAIN_HAND));
         mc.player.networkHandler.sendPacket(
-                new PlayerInteractItemC2SPacket(Hand.MAIN_HAND, 0, mc.player.getYaw(), mc.player.getPitch()));
+                new PlayerInteractItemC2SPacket(Hand.MAIN_HAND, PacketUtil.nextSequence(), mc.player.getYaw(), mc.player.getPitch()));
         if (invalid.getValue() && invalidTickCount++ >= invalidTicks.getValue())
         {
             Vec3d playerVec = invalidMode.getValue().createOutOfBounds(mc.player.getEntityPos(), 1337);

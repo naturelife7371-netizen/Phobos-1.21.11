@@ -18,14 +18,13 @@ import me.earth.earthhack.impl.util.minecraft.InventoryUtil;
 import me.earth.earthhack.impl.util.minecraft.Swing;
 import me.earth.earthhack.impl.util.minecraft.blocks.BlockUtil;
 import me.earth.earthhack.impl.util.minecraft.entity.EntityUtil;
+import me.earth.earthhack.impl.util.network.PacketUtil;
 import me.earth.earthhack.impl.util.text.TextColor;
 import me.earth.earthhack.impl.util.thread.Locks;
-import me.earth.earthhack.pingbypass.PingBypass;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.block.Blocks;
 import net.minecraft.item.Items;
 import net.minecraft.network.packet.c2s.play.HandSwingC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerInteractBlockC2SPacket;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.BlockPos;
@@ -203,22 +202,16 @@ final class ListenerAntiTrap extends ObbyListener<AntiTrap>
                 : Hand.MAIN_HAND;
 
         PlayerInteractBlockC2SPacket place =
-            new PlayerInteractBlockC2SPacket(
-                hand,
-                 new net.minecraft.util.hit.BlockHitResult(new net.minecraft.util.math.Vec3d(module.pos.getX() + (float) module.result.getPos().x, module.pos.getY() + (float) module.result.getPos().y, module.pos.getZ() + (float) module.result.getPos().z), module.result.getSide(), module.pos, false),
-                 0);
+            PacketUtil.placePacket(hand,
+                new net.minecraft.util.hit.BlockHitResult(
+                    module.result.getPos(),
+                    module.result.getSide(), module.pos, false));
 
         HandSwingC2SPacket swing = new HandSwingC2SPacket(hand);
 
-        if (module.rotate.getValue() == Rotate.Packet
-            && module.rotations != null)
-        {
-            PingBypass.sendToActualServer(
-                new PlayerMoveC2SPacket.LookAndOnGround(
-                    module.rotations[0],
-                    module.rotations[1],
-                    mc.player.isOnGround(), false));
-        }
+        // POST execution has no motion-event rotation, so always send a real
+        // look packet before the crystal click.
+        PacketUtil.doRotation(module.rotations);
 
         mc.player.networkHandler.sendPacket(place);
         mc.player.networkHandler.sendPacket(swing);

@@ -422,6 +422,10 @@ public class CrystalBomber extends Module {
         Direction facing = (result == null
                 || result.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK
                 || result.getSide() == null) ? Direction.UP : result.getSide();
+        // The PRE motion event only spoofs yaw; send a real look packet too.
+        PacketUtil.doRotation(new Vec3d(pos.getX() + 0.5,
+                                        pos.getY() + 1.0,
+                                        pos.getZ() + 0.5));
         mc.player.networkHandler.sendPacket(PacketUtil.placePacket(hand, new net.minecraft.util.hit.BlockHitResult(new net.minecraft.util.math.Vec3d(pos.getX() + 0, pos.getY() + 0, pos.getZ() + 0), facing, pos, false)));
         if (swing) {
             mc.player.networkHandler.sendPacket(new HandSwingC2SPacket(exactHand ? hand : Hand.MAIN_HAND));
@@ -429,6 +433,7 @@ public class CrystalBomber extends Module {
     }
 
     public static void attackEntity(Entity entity, boolean packet, boolean swingArm) {
+        PacketUtil.doRotation(entity);
         if (packet) {
             mc.player.networkHandler.sendPacket(PlayerInteractEntityC2SPacket.attack(entity, mc.player.isSneaking()));
         } else {
@@ -475,10 +480,14 @@ public class CrystalBomber extends Module {
                 PacketUtil.sneak(true);
             }
 
+            PacketUtil.doRotation(rotations);
             mc.player.networkHandler.sendPacket(
-                    new PlayerInteractBlockC2SPacket(InventoryUtil.getHand(slot),
-                             new net.minecraft.util.hit.BlockHitResult(new net.minecraft.util.math.Vec3d(on.getX() + f[0], on.getY() + f[1], on.getZ() + f[2]), facing, on, false),
-                             0));
+                    PacketUtil.placePacket(InventoryUtil.getHand(slot),
+                        new net.minecraft.util.hit.BlockHitResult(
+                            new net.minecraft.util.math.Vec3d(on.getX() + f[0],
+                                                              on.getY() + f[1],
+                                                              on.getZ() + f[2]),
+                            facing, on, false)));
             mc.player.networkHandler.sendPacket(
                     new HandSwingC2SPacket(InventoryUtil.getHand(slot)));
 

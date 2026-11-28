@@ -47,6 +47,20 @@ public abstract class DisablingModule extends Module implements IDisablingModule
         module.getListeners().add(newShutDownDisabler(module));
     }
 
+    /** Runtime disable without changing the value persisted to configs. */
+    private static void disableSuppressed(Module module, Runnable action)
+    {
+        module.suppressConfigState(true);
+        try
+        {
+            action.run();
+        }
+        finally
+        {
+            module.suppressConfigState(false);
+        }
+    }
+
     public static Listener<?> newDisconnectDisabler(Module module)
     {
         if (module instanceof IDisablingModule)
@@ -57,7 +71,8 @@ public abstract class DisablingModule extends Module implements IDisablingModule
                 @Override
                 public void invoke(DisconnectEvent event)
                 {
-                    mc.execute(disabling::onDisconnect);
+                    mc.execute(() -> disableSuppressed(module,
+                                                       disabling::onDisconnect));
                 }
             };
         }
@@ -67,7 +82,7 @@ public abstract class DisablingModule extends Module implements IDisablingModule
             @Override
             public void invoke(DisconnectEvent event)
             {
-                mc.execute(module::disable);
+                mc.execute(() -> disableSuppressed(module, module::disable));
             }
         };
     }
@@ -85,7 +100,8 @@ public abstract class DisablingModule extends Module implements IDisablingModule
                     if (event.getEntity() != null
                             && event.getEntity().equals(mc.player))
                     {
-                        mc.execute(disabling::onDeath);
+                        mc.execute(() -> disableSuppressed(module,
+                                                           disabling::onDeath));
                     }
                 }
             };
@@ -99,7 +115,8 @@ public abstract class DisablingModule extends Module implements IDisablingModule
                 if (event.getEntity() != null
                         && event.getEntity().equals(mc.player))
                 {
-                    mc.execute(module::disable);
+                    mc.execute(() -> disableSuppressed(module,
+                                                       module::disable));
                 }
             }
         };
@@ -115,7 +132,8 @@ public abstract class DisablingModule extends Module implements IDisablingModule
                 @Override
                 public void invoke(ShutDownEvent event)
                 {
-                    mc.execute(disabling::onDisconnect);
+                    mc.execute(() -> disableSuppressed(module,
+                                                       disabling::onDisconnect));
                 }
             };
         }
@@ -125,7 +143,7 @@ public abstract class DisablingModule extends Module implements IDisablingModule
             @Override
             public void invoke(ShutDownEvent event)
             {
-                mc.execute(module::disable);
+                mc.execute(() -> disableSuppressed(module, module::disable));
             }
         };
     }

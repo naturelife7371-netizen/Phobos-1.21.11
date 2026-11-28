@@ -69,9 +69,42 @@ final class ListenerRender extends ModuleListener<ESP, Render3DEvent>
             }
         }
 
-        if (module.mode.getValue() == EspMode.Outline
+        EspMode mode = module.mode.getValue();
+        if ((mode == EspMode.Outline || mode == EspMode.Box)
             && module.storage.getValue()) {
             module.drawTileEntities(frustum);
+        }
+
+        if (mode == EspMode.Box && frustum != null) {
+            for (Entity entity : mc.world.getEntities()) {
+                if (entity == null || entity.isRemoved()
+                        || entity.equals(renderEntity)
+                        || !module.isValid(entity)) {
+                    continue;
+                }
+
+                Box entityBox = entity.getBoundingBox();
+                if (!frustum.isVisible(entityBox)) {
+                    continue;
+                }
+
+                // interpolateEntity returns camera relative coordinates while
+                // the bounding box is in world space. Shift by the render
+                // position, then apply the interpolation delta.
+                Vec3d interp = Interpolation.interpolateEntity(entity);
+                Box renderBox = Interpolation.interpolateAxis(entityBox)
+                        .offset(interp.x - (entity.getX()
+                                    - Interpolation.getRenderPosX()),
+                                interp.y - (entity.getY()
+                                    - Interpolation.getRenderPosY()),
+                                interp.z - (entity.getZ()
+                                    - Interpolation.getRenderPosZ()));
+
+                Color c = module.getEntityColor(entity);
+                RenderUtil.renderBox(renderBox,
+                        new Color(c.getRed(), c.getGreen(), c.getBlue(), 60),
+                        c, module.lineWidth.getValue());
+            }
         }
 
         if (module.items.getValue()) {

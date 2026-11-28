@@ -5,6 +5,7 @@ import me.earth.earthhack.api.util.interfaces.Globals;
 import me.earth.earthhack.impl.core.ducks.network.INetHandlerPlayClient;
 import me.earth.earthhack.impl.core.mixins.world.IClientWorldPendingUpdates;
 import me.earth.earthhack.impl.managers.Managers;
+import me.earth.earthhack.impl.util.math.rotation.RotationUtil;
 import me.earth.earthhack.impl.util.minecraft.InventoryUtil;
 import me.earth.earthhack.pingbypass.PingBypass;
 import net.minecraft.client.network.PendingUpdateManager;
@@ -379,7 +380,7 @@ public class PacketUtil implements Globals
         ItemStackHash cursor = clickedItemIn == null
                 ? ItemStackHash.EMPTY
                 : ItemStackHash.fromItemStack(
-                    clickedItemIn, component -> component.hashCode());
+                    clickedItemIn, mc.player.networkHandler.getComponentHasher());
         NetworkUtil.send(new ClickSlotC2SPacket(windowIdIn,
                                                 mc.player.currentScreenHandler
                                                     .getRevision(),
@@ -478,6 +479,57 @@ public class PacketUtil implements Globals
         PlayerMoveC2SPacket packet = rotation(yaw, pitch, onGround);
         PingBypass.mayAuthorize(packet);
         NetworkUtil.send(packet);
+    }
+
+    /**
+     * Sends a real look packet for an interaction target. Strict servers need
+     * to see the player looking at the block/entity that is being used; a
+     * later motion packet with a spoofed yaw is not enough.
+     */
+    public static void doRotation(float[] rotations)
+    {
+        if (mc.player != null && rotations != null && rotations.length >= 2)
+        {
+            doRotation(rotations[0], rotations[1], mc.player.isOnGround());
+        }
+    }
+
+    /** Looks at a world-space point before an interaction. */
+    public static void doRotation(Vec3d point)
+    {
+        if (mc.player != null && point != null)
+        {
+            doRotation(RotationUtil.getRotations(point));
+        }
+    }
+
+    /** Looks at the center of a block before an interaction. */
+    public static void doRotation(BlockPos pos)
+    {
+        if (mc.player != null && pos != null)
+        {
+            doRotation(new Vec3d(pos.getX() + 0.5,
+                                 pos.getY() + 0.5,
+                                 pos.getZ() + 0.5));
+        }
+    }
+
+    /** Looks at an entity before attacking or interacting with it. */
+    public static void doRotation(Entity entity)
+    {
+        if (mc.player != null && entity != null)
+        {
+            doRotation(RotationUtil.getRotations(entity));
+        }
+    }
+
+    /** Looks at the center of a block face before an interaction. */
+    public static void doRotation(BlockPos pos, Direction facing)
+    {
+        if (mc.player != null && pos != null)
+        {
+            doRotation(RotationUtil.getRotations(pos, facing));
+        }
     }
 
     public static void doPosRot(double x,

@@ -15,11 +15,9 @@ import me.earth.earthhack.impl.util.minecraft.Swing;
 import me.earth.earthhack.impl.util.minecraft.blocks.BlockUtil;
 import me.earth.earthhack.impl.util.network.PacketUtil;
 import me.earth.earthhack.impl.util.thread.Locks;
-import me.earth.earthhack.pingbypass.PingBypass;
 import net.minecraft.entity.decoration.EndCrystalEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.block.Blocks;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 import net.minecraft.network.packet.s2c.play.EntitySpawnS2CPacket;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Box;
@@ -129,9 +127,15 @@ final class ListenerSpawnObject extends
         List<BlockPos> placed = new ArrayList<>(
                 Math.min(module.blocks.getValue(), toPlace.size()));
 
+        // The predict path attacks and places without the normal motion-event
+        // rotation flow, so send a real look packet for the crystal first.
+        float[] crystalRotations = RotationUtil.getRotations(
+                packet.getX(), packet.getY(), packet.getZ());
+
         Locks.acquire(Locks.PLACE_SWITCH_LOCK, () ->
         {
             int lastSlot = mc.player.getInventory().getSelectedSlot();
+            PacketUtil.doRotation(crystalRotations);
             PacketUtil.attack(packet.getEntityId());
             InventoryUtil.switchTo(slot);
             boolean sneaking = mc.player.isSneaking();
@@ -150,13 +154,10 @@ final class ListenerSpawnObject extends
                     RayTraceUtil.getRayTraceResultWithEntity(
                         helpingRotations[0], helpingRotations[1], player);
 
-                if (module.rotate.getValue() == Rotate.Packet)
-                {
-                    PingBypass.sendToActualServer(
-                            new PlayerMoveC2SPacket.LookAndOnGround(helpingRotations[0],
-                                                       helpingRotations[1],
-                                                       mc.player.isOnGround(), false));
-                }
+                // Always look at the block face before placing it. Rotate.None
+                // only skips visual/motion spoofing; the server still needs a
+                // legitimate look packet for the interaction.
+                PacketUtil.doRotation(helpingRotations);
 
                 Vec3d hitVec = result.getPos();
                 if (result.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK

@@ -23,6 +23,9 @@ final class NoRenderData extends DefaultData<NoRender>
         register(module.noFog, "Doesn't render fog.");
         register(module.blocks, "Allows you to look through blocks" +
                 " while you are inside them.");
+        register(module.phaseBlocks, "While Phase is phasing through" +
+                " solid blocks, render nearby phase geometry so you can" +
+                " still see your surroundings. Visual only.");
         register(module.advancements, "Doesn't render Advancements.");
         register(module.critParticles, "Doesn't render attack particles.");
         register(module.dynamicFov, "Removes the dynamic fov, when you " +

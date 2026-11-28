@@ -3,23 +3,22 @@ package me.earth.earthhack.impl.modules.movement.phase;
 import me.earth.earthhack.api.event.events.Stage;
 import me.earth.earthhack.impl.event.events.network.MotionUpdateEvent;
 import me.earth.earthhack.impl.event.listeners.ModuleListener;
-import me.earth.earthhack.impl.util.math.RayTraceUtil;
+import me.earth.earthhack.impl.util.helpers.blocks.BlockPlacingModule;
 import me.earth.earthhack.impl.util.math.StopWatch;
 import me.earth.earthhack.impl.util.math.position.PositionUtil;
 import me.earth.earthhack.impl.util.network.NetworkUtil;
+import me.earth.earthhack.impl.util.network.PacketUtil;
 import net.minecraft.block.Blocks;
 import net.minecraft.item.Items;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractBlockC2SPacket;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.Vec3d;
 
 final class ListenerMotion extends ModuleListener<Phase, MotionUpdateEvent>
 {
@@ -241,8 +240,11 @@ final class ListenerMotion extends ModuleListener<Phase, MotionUpdateEvent>
                         target = pos;
                     }
 
+                    // 1.21.11 serializes an absolute hit vector and
+                    // bounds-checks it against the block position.
                     result = new BlockHitResult(
-                            new Vec3d(0.0, 0.5, 0.0), // TODO: proper hitVec!
+                            BlockPlacingModule.faceHitVec(
+                                    target, facing.getOpposite()),
                             facing.getOpposite(),
                             target,
                             false);
@@ -251,9 +253,6 @@ final class ListenerMotion extends ModuleListener<Phase, MotionUpdateEvent>
             //noinspection ConstantConditions
             if (result != null && result.getBlockPos() != null)
             {
-                float[] r = RayTraceUtil.hitVecToPlaceVec(
-                        result.getBlockPos(), result.getPos());
-
                 Hand hand =
                     mc.player.getStackInHand(Hand.OFF_HAND)
                              .contains(DataComponentTypes.FOOD)
@@ -263,10 +262,8 @@ final class ListenerMotion extends ModuleListener<Phase, MotionUpdateEvent>
                             ? Hand.OFF_HAND
                             : Hand.MAIN_HAND;
 
-                Packet<?> packet = new PlayerInteractBlockC2SPacket(
-                        hand,
-                        result.withSide(result.getSide()),
-                        0);
+                Packet<?> packet = PacketUtil.placePacket(
+                        hand, result.withSide(result.getSide()));
 
                 NetworkUtil.sendPacketNoEvent(packet);
                 module.pos = result.getBlockPos();

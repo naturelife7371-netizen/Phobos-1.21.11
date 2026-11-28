@@ -465,9 +465,16 @@ final class ListenerObby extends ObbyListener<AntiSurround>
             {
                 module.crystalSwitchBackSlot = crystalSlot;
                 module.cooldownBypass.getValue().switchTo(crystalSlot);
+                // This crystal click is queued after rotationCheck, outside
+                // the normal packet list. Look at it before interacting.
+                PacketUtil.doRotation(module.rotations);
                 mc.player.networkHandler.sendPacket(
-                    new PlayerInteractBlockC2SPacket(
-                        h, new net.minecraft.util.hit.BlockHitResult(new net.minecraft.util.math.Vec3d(finalPos.getX() + f[0], finalPos.getY() + f[1], finalPos.getZ() + f[2]), finalResult.getSide(), finalPos, false), 0));
+                    PacketUtil.placePacket(h,
+                        new BlockHitResult(
+                            new Vec3d(finalPos.getX() + f[0],
+                                      finalPos.getY() + f[1],
+                                      finalPos.getZ() + f[2]),
+                            finalResult.getSide(), finalPos, false)));
             });
         }
 

@@ -408,10 +408,12 @@ final class ListenerMotion extends ModuleListener<PistonAura, MotionUpdateEvent>
             module.clicked.add(mc.world.getBlockState(on).getBlock());
 
             PlayerInteractBlockC2SPacket place =
-                    new PlayerInteractBlockC2SPacket(
-                            hand,
-                             new net.minecraft.util.hit.BlockHitResult(new net.minecraft.util.math.Vec3d(on.getX() + f[0], on.getY() + f[1], on.getZ() + f[2]), facing.getOpposite(), on, false),
-                             0);
+                    PacketUtil.placePacket(hand,
+                        new net.minecraft.util.hit.BlockHitResult(
+                            new net.minecraft.util.math.Vec3d(on.getX() + f[0],
+                                                              on.getY() + f[1],
+                                                              on.getZ() + f[2]),
+                            facing.getOpposite(), on, false));
 
             if (module.stage != PistonStage.CRYSTAL
                     && !module.packet.getValue()

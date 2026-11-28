@@ -8,9 +8,9 @@ final class ESPData extends DefaultData<ESP>
     {
         super(module);
         register(module.mode,
-                "Currently no other than Outline modes are supported.");
+                "Outline draws a wireframe model ESP. Box draws 3D bounding boxes around entities.");
         register(module.players, "Render the ESP for players.");
-        register(module.mode, "Render the ESP for Monsters.");
+        register(module.monsters, "Render the ESP for Monsters.");
         register(module.animals, "Render the ESP for Animals.");
         register(module.vehicles, "Render the ESP for Vehicles.");
         register(module.misc, "Render the ESP for other entities.");

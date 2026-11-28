@@ -17,6 +17,7 @@ import me.earth.earthhack.impl.util.minecraft.Swing;
 import me.earth.earthhack.impl.util.minecraft.blocks.BlockUtil;
 import me.earth.earthhack.impl.util.minecraft.blocks.SpecialBlocks;
 import me.earth.earthhack.impl.util.minecraft.blocks.mine.MineUtil;
+import me.earth.earthhack.impl.util.network.PacketUtil;
 import me.earth.earthhack.impl.util.thread.Locks;
 import me.earth.earthhack.pingbypass.PingBypass;
 import net.minecraft.block.Block;
@@ -299,16 +300,14 @@ public class Nuker extends Module
     {
         if (start)
         {
-            return new PlayerActionC2SPacket(PlayerActionC2SPacket
-                    .Action
-                    .START_DESTROY_BLOCK,
+            return PacketUtil.actionPacket(
+                    PlayerActionC2SPacket.Action.START_DESTROY_BLOCK,
                     pos,
                     facing);
         }
 
-        return new PlayerActionC2SPacket(PlayerActionC2SPacket
-                .Action
-                .STOP_DESTROY_BLOCK,
+        return PacketUtil.actionPacket(
+                PlayerActionC2SPacket.Action.STOP_DESTROY_BLOCK,
                 pos,
                 facing);
     }

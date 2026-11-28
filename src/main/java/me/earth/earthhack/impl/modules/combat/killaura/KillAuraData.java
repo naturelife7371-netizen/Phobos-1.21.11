@@ -63,6 +63,10 @@ final class KillAuraData extends EntityTypeData<KillAura>
         register(module.cancelEntityEquip, "Cancels SPacketEntityEquipment.");
         register(module.tpInfo,
                 "Displays ArrayList info even when not attacking.");
+        register(module.silent,
+                "Attacks with a Sword/Axe from the hotbar even while holding" +
+                " a different item. Switches to the weapon with a real slot" +
+                " update packet and switches back after the attack.");
     }
 
 }
