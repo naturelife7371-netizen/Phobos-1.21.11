@@ -234,70 +234,71 @@ public class Surround extends ObbyModule
 
         double teleported;
         double yTeleportRange = MathUtil.square(this.yTeleportRange.getValue());
-        switch (movement.getValue())
+        // An enum switch generates Surround$1. That synthetic class was the
+        // one Fabric failed to load when the jar was replaced while the game
+        // was running, so keep this check free of synthetic inner classes.
+        Movement move = movement.getValue();
+        if (move == Movement.Static)
         {
-            case None:
-                break;
-            case Static:
-                BlockPos currentPos = getPlayerPos();
-                if (!currentPos.equals(startPos))
-                {
-                    this.disable();
-                    return false;
-                }
-                break;
-            case Y:
-                currentPos = getPlayerPos();
-                BlockPos startPos = this.startPos;
-                teleported = startPos == null
-                    ? 0.0
-                    : currentPos.getSquaredDistance(startPos);
+            BlockPos currentPos = getPlayerPos();
+            if (!currentPos.equals(startPos))
+            {
+                this.disable();
+                return false;
+            }
+        }
+        else if (move == Movement.Y)
+        {
+            BlockPos currentPos = getPlayerPos();
+            BlockPos startPos = this.startPos;
+            teleported = startPos == null
+                ? 0.0
+                : currentPos.getSquaredDistance(startPos);
 
-                if (startPos != null && startPos.getY() != currentPos.getY()
-                    || yTeleportRange != 0.0 && yTeleportRange < teleported)
-                {
-                    this.disable();
-                    return false;
-                }
-                else if (fixStartPos.getValue())
-                {
-                    this.startPos = currentPos;
-                }
+            if (startPos != null && startPos.getY() != currentPos.getY()
+                || yTeleportRange != 0.0 && yTeleportRange < teleported)
+            {
+                this.disable();
+                return false;
+            }
+            else if (fixStartPos.getValue())
+            {
+                this.startPos = currentPos;
+            }
+        }
+        else if (move == Movement.YPlus)
+        {
+            BlockPos currentPos = getPlayerPos();
+            BlockPos startPos = this.startPos;
+            teleported = startPos == null
+                ? 0.0
+                : currentPos.getSquaredDistance(startPos);
 
-                break;
-            case YPlus:
-                currentPos = getPlayerPos();
-                startPos = this.startPos;
-                teleported = startPos == null
-                    ? 0.0
-                    : currentPos.getSquaredDistance(startPos);
-
-                if (startPos != null && startPos.getY() < currentPos.getY()
-                    || yTeleportRange != 0.0 && yTeleportRange < teleported)
-                {
-                    this.disable();
-                    return false;
-                }
-                else if (fixStartPos.getValue())
-                {
-                    this.startPos = currentPos;
-                }
-
-                break;
-            case Limit:
-                if (Managers.SPEED.getSpeed() > speed.getValue())
-                {
-                    return false;
-                }
-                break;
-            case Disable:
-                if (Managers.SPEED.getSpeed() > speed.getValue())
-                {
-                    this.disable();
-                    return false;
-                }
-                break;
-            default:
+            if (startPos != null && startPos.getY() < currentPos.getY()
+                || yTeleportRange != 0.0 && yTeleportRange < teleported)
+            {
+                this.disable();
+                return false;
+            }
+            else if (fixStartPos.getValue())
+            {
+                this.startPos = currentPos;
+            }
+        }
+        else if (move == Movement.Limit)
+        {
+            if (Managers.SPEED.getSpeed() > speed.getValue())
+            {
+                return false;
+            }
+        }
+        else if (move == Movement.Disable)
+        {
+            if (Managers.SPEED.getSpeed() > speed.getValue())
+            {
+                this.disable();
+                return false;
+            }
         }
 
         return timer.passed(delay.getValue());

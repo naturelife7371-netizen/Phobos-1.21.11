@@ -11,8 +11,9 @@ final class PhaseData extends DefaultData<Phase>
                 "\n-Climb goes down" +
                 "\n-Packet uses packets to phase" +
                 "\n-Normal just plain phase." +
-                "\n-Pearl throws a pearl straight forward from the " +
-                "hotbar/offhand without holding it.");
+                "\n-Pearl throws a pearl from the hotbar/offhand without" +
+                " holding it. Pearl-Pitch 90 aims at the legs/feet," +
+                " lower values aim higher.");
         register(module.autoClip, "Tries to get you into " +
                 "a block when you enable this module.");
         register(module.blocks, "Modifier for the AutoClip.");

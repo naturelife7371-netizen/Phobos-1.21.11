@@ -32,9 +32,9 @@ final class ListenerPearl
         if (event.getStage() == Stage.PRE)
         {
             event.setYaw(mc.player.getYaw());
-            // Forward, not at the player's feet: a level throw travels in
-            // front of us and keeps the vanilla pearl trajectory.
-            event.setPitch(0.0F);
+            // Aim at the legs/feet by default; Pearl-Pitch can still be
+            // lowered in the GUI for a longer, head-level throw.
+            event.setPitch(module.pearlPitch.getValue());
             Managers.ROTATION.setBlocking(true);
             return;
         }

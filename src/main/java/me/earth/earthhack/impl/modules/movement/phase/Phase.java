@@ -30,6 +30,9 @@ public class Phase extends BlockESPModule implements CollisionEvent.Listener
 {
     protected final Setting<PhaseMode> mode   =
         register(new EnumSetting<>("Mode", PhaseMode.Sand));
+    /** Pearl aim: 90 aims at the legs/feet instead of head level. */
+    protected final Setting<Float> pearlPitch =
+        register(new NumberSetting<>("Pearl-Pitch", 90.0f, -90.0f, 90.0f));
     protected final Setting<Boolean> autoClip =
         register(new BooleanSetting("AutoClip", false));
     protected final Setting<Double> blocks    =
