@@ -10,25 +10,32 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.GlImportProcessor;
 import net.minecraft.client.gl.GpuSampler;
 import net.minecraft.client.gl.ShaderSourceGetter;
 import net.minecraft.client.gl.UniformType;
 import net.minecraft.client.render.VertexFormats;
+import net.minecraft.resource.Resource;
 import net.minecraft.util.Identifier;
 import org.joml.Vector2f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
 import java.awt.Color;
+import java.io.BufferedReader;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -55,6 +62,12 @@ public final class ModernShader implements AutoCloseable
             "\\bgl_TexCoord\\s*\\[\\s*0\\s*]");
     private static final Pattern TEXTURE_2D = Pattern.compile(
             "\\btexture2D\\s*\\(");
+    private static final Pattern FRAG_COORD = Pattern.compile(
+            "\\bgl_FragCoord\\b(?!\\s*\\.)");
+    private static final Pattern MAIN = Pattern.compile(
+            "void\\s+main\\s*\\(\\s*(?:void\\s*)?\\)\\s*\\{");
+    private static final Pattern TEX_COORD_DECL = Pattern.compile(
+            "(?m)^\\s*in\\s+vec4\\s+tex_coord\\s*;");
 
     private static final String VERTEX_SOURCE =
             "#version 330\n"
@@ -100,11 +113,12 @@ public final class ModernShader implements AutoCloseable
 
         collectUniforms(fragmentSource);
         String translated = translateFragment(fragmentSource);
+        String vertexSource = resolveImports(VERTEX_SOURCE);
         ShaderSourceGetter getter = (identifier, type) ->
         {
             if (identifier.equals(vertexId) && type == ShaderType.VERTEX)
             {
-                return VERTEX_SOURCE;
+                return vertexSource;
             }
             if (identifier.equals(fragmentId) && type == ShaderType.FRAGMENT)
             {
@@ -190,6 +204,7 @@ public final class ModernShader implements AutoCloseable
     private String translateFragment(String source)
     {
         StringBuilder block = new StringBuilder();
+        StringBuilder globals = new StringBuilder();
         if (!uniforms.isEmpty())
         {
             block.append("layout(std140) uniform EarthhackUniforms {\n");
@@ -212,13 +227,12 @@ public final class ModernShader implements AutoCloseable
             block.append("};\n");
             for (Uniform uniform : uniforms.values())
             {
-                int slotIndex = uniform.slot;
-                block.append(define(uniform, slotIndex));
+                globals.append(declaration(uniform)).append('\n');
             }
         }
         for (Map.Entry<String, String> entry : samplers.entrySet())
         {
-            block.append("uniform sampler2D ").append(entry.getValue())
+            globals.append("uniform sampler2D ").append(entry.getValue())
                     .append(";\n");
         }
 
@@ -234,44 +248,116 @@ public final class ModernShader implements AutoCloseable
         body = VARYING.matcher(body).replaceAll("in");
         body = FRAG_COLOR.matcher(body).replaceAll("fragColor");
         body = TEX_COORD.matcher(body).replaceAll("tex_coord");
-        body = TEXTURE_2D.matcher(body).replaceAll("texture(");
+        body = FRAG_COORD.matcher(body).replaceAll("gl_FragCoord.xy");
         for (Map.Entry<String, String> entry : samplers.entrySet())
         {
             body = replaceIdentifier(body, entry.getKey(), entry.getValue());
         }
+        body = TEXTURE_2D.matcher(body).replaceAll("texture(");
+
+        StringBuilder assignments = new StringBuilder();
+        for (Uniform uniform : uniforms.values())
+        {
+            assignments.append("    ").append(uniform.name).append(" = ")
+                    .append(readUniform(uniform)).append(";\n");
+        }
+        if (assignments.length() > 0)
+        {
+            Matcher main = MAIN.matcher(body);
+            if (main.find())
+            {
+                StringBuffer withAssignments = new StringBuffer();
+                main.appendReplacement(withAssignments,
+                        Matcher.quoteReplacement(main.group() + "\n" + assignments));
+                main.appendTail(withAssignments);
+                body = withAssignments.toString();
+            }
+        }
 
         StringBuilder result = new StringBuilder();
         result.append("#version 330\n");
-        if (!body.contains("tex_coord"))
+        if (!TEX_COORD_DECL.matcher(body).find())
         {
             result.append("in vec4 tex_coord;\n");
         }
         result.append("layout(location = 0) out vec4 fragColor;\n");
         result.append(block);
+        result.append(globals);
         result.append(body);
         return result.toString();
     }
 
-    private static String define(Uniform uniform, int slot)
+    private static String declaration(Uniform uniform)
     {
-        String ref = "earthhackSlot" + slot;
         return switch (uniform.type)
         {
-            case "bool" -> "#define " + uniform.name + " (int(" + ref
-                    + ".x) != 0)\n";
-            case "int" -> "#define " + uniform.name + " int(" + ref + ".x)\n";
-            case "float" -> "#define " + uniform.name + " " + ref + ".x\n";
-            case "vec2" -> "#define " + uniform.name + " " + ref + ".xy\n";
-            case "vec3" -> "#define " + uniform.name + " " + ref + ".xyz\n";
-            case "vec4", "mat4" -> "#define " + uniform.name + " " + ref + "\n";
+            case "bool", "int", "float", "vec2", "vec3", "vec4", "mat4"
+                    -> uniform.type + " " + uniform.name + ";";
             default -> "";
+        };
+    }
+
+    private static String readUniform(Uniform uniform)
+    {
+        String ref = "earthhackSlot" + uniform.slot;
+        return switch (uniform.type)
+        {
+            case "bool" -> "(int(" + ref + ".x) != 0)";
+            case "int" -> "int(" + ref + ".x)";
+            case "float" -> ref + ".x";
+            case "vec2" -> ref + ".xy";
+            case "vec3" -> ref + ".xyz";
+            case "vec4", "mat4" -> ref;
+            default -> ref;
         };
     }
 
     private static String replaceIdentifier(String source, String from, String to)
     {
-        return Pattern.compile("\\b" + Pattern.quote(from) + "\\b(?!\\s*\\()")
+        return Pattern.compile("\\b" + Pattern.quote(from) + "\\b")
                 .matcher(source).replaceAll(Matcher.quoteReplacement(to));
+    }
+
+    private static String resolveImports(String source)
+    {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client == null || client.getResourceManager() == null)
+        {
+            return source;
+        }
+        Set<Identifier> processed = new HashSet<>();
+        GlImportProcessor processor = new GlImportProcessor()
+        {
+            @Override
+            public String loadImport(boolean shaderSource, String name)
+            {
+                try
+                {
+                    Identifier id = Identifier.of(name)
+                            .withPrefixedPath("shaders/include/");
+                    if (!processed.add(id))
+                    {
+                        return null;
+                    }
+                    Optional<Resource> resource =
+                            client.getResourceManager().getResource(id);
+                    if (resource.isEmpty())
+                    {
+                        return "";
+                    }
+                    try (BufferedReader reader = resource.get().getReader())
+                    {
+                        return reader.lines()
+                                .collect(Collectors.joining("\n", "", "\n"));
+                    }
+                }
+                catch (Exception e)
+                {
+                    return "";
+                }
+            }
+        };
+        return String.join("\n", processor.readSource(source));
     }
 
     private int uniformBufferSize()

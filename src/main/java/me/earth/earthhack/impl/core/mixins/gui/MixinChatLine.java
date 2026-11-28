@@ -94,14 +94,18 @@ public abstract class MixinChatLine implements IChatLine
             t = timeStamp + t;
         }
 
-        CHAT.get().animationMap.put(
-                ChatHudLine.class.cast(this),
-                new TimeAnimation(
-                    CHAT.get().time.getValue(),
-                    -(MC.textRenderer.getWidth(t)),
-                    0,
-                    false,
-                    AnimationMode.LINEAR));
+        Chat chat = CHAT.get();
+        if (chat != null)
+        {
+            chat.animationMap.put(
+                    ChatHudLine.class.cast(this),
+                    new TimeAnimation(
+                        chat.time.getValue(),
+                        -(MC.textRenderer.getWidth(t)),
+                        0,
+                        false,
+                        AnimationMode.LINEAR));
+        }
     }
 
 }
