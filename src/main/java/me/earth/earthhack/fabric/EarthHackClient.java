@@ -1,12 +1,15 @@
 package me.earth.earthhack.fabric;
 
 import me.earth.earthhack.api.module.Module;
+import me.earth.earthhack.client.gui.ClickGuiScreen;
+import me.earth.earthhack.client.gui.SettingScreen;
 import me.earth.earthhack.impl.Earthhack;
 import me.earth.earthhack.impl.managers.Managers;
 import me.earth.earthhack.impl.modules.client.clickgui.ClickGui;
 import me.earth.earthhack.tweaker.launch.DevArguments;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.client.util.Window;
 import org.lwjgl.glfw.GLFW;
@@ -34,10 +37,20 @@ public final class EarthHackClient implements ClientModInitializer {
                 }
             }
 
+            // A key pressed while a GUI is waiting for a BIND belongs to that
+            // GUI. Toggling ClickGui here used to close the screen before the
+            // vanilla keyPressed callback could write the bind.
+            Screen screen = client.currentScreen;
+            boolean listening = (screen instanceof SettingScreen
+                    && ((SettingScreen) screen).isListeningForInput())
+                    || (screen instanceof ClickGuiScreen
+                    && ((ClickGuiScreen) screen).isListeningForInput());
+
             // Right Shift is only a fallback for configs where ClickGui has no
-            // bind; a configured bind is handled by the loop below so it is not
-            // toggled twice.
-            if (guiKey && !previousGuiKey && clickGui != null && clickGui.key() < 0) {
+            // bind; a configured bind is handled by KeyBoardManager, so it is
+            // not toggled twice.
+            if (guiKey && !previousGuiKey && clickGui != null
+                    && clickGui.key() < 0 && !listening) {
                 clickGui.toggle();
             }
             previousGuiKey = guiKey;
