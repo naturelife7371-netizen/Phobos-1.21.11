@@ -15,10 +15,10 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 public abstract class MixinPlayerControllerMP
 {
     /**
-     * Vanilla calls the 3-arg setBlockState (flags = 11) here. Redirect that
-     * invocation and forward to the 4-arg overload, which is the method the
-     * 3-arg one delegates to with maxUpdateDepth = 512. Calling the 3-arg
-     * overload here would re-enter this redirect.
+     * The redirected invocation is World.setBlockState(BlockPos, BlockState,
+     * int), so the handler must accept the flags argument too. Forward to the
+     * 4-arg overload with maxUpdateDepth = 512 to avoid re-entering this
+     * redirect through the 3-arg method.
      */
     @SuppressWarnings("UnresolvedMixinReference")
     @Redirect(
@@ -28,7 +28,8 @@ public abstract class MixinPlayerControllerMP
             target = "Lnet/minecraft/world/World;setBlockState(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/BlockState;I)Z"))
     private boolean setBlockStateHook(World world,
                                       BlockPos pos,
-                                      BlockState newState)
+                                      BlockState newState,
+                                      int flags)
     {
         BlockDestroyEvent event = new BlockDestroyEvent(Stage.PRE, pos);
         Bus.EVENT_BUS.post(event);
@@ -37,7 +38,7 @@ public abstract class MixinPlayerControllerMP
             return false;
         }
 
-        boolean result = world.setBlockState(pos, newState, 11, 512);
+        boolean result = world.setBlockState(pos, newState, flags, 512);
         if (result)
         {
             Bus.EVENT_BUS.post(new BlockDestroyEvent(Stage.POST, pos));
