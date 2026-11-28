@@ -2,7 +2,7 @@ package me.earth.earthhack.client.gui.legacy;
 
 import me.earth.earthhack.api.module.Module;
 import me.earth.earthhack.api.setting.Setting;
-import me.earth.earthhack.fabric.Bootstrap;
+import me.earth.earthhack.impl.managers.Managers;
 
 import java.awt.Color;
 import java.util.Locale;
@@ -14,7 +14,7 @@ import java.util.Locale;
  */
 public final class LegacyClickGuiConfig {
     private static Setting<?> find(String name) {
-        for (Module module : Bootstrap.modules()) {
+        for (Module module : Managers.MODULES.getRegistered()) {
             if (!"ClickGui".equalsIgnoreCase(module.name())) {
                 continue;
             }

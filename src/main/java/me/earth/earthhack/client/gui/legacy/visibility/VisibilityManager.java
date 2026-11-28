@@ -3,7 +3,7 @@ package me.earth.earthhack.client.gui.legacy.visibility;
 import me.earth.earthhack.api.module.Module;
 import me.earth.earthhack.api.setting.Complexity;
 import me.earth.earthhack.api.setting.Setting;
-import me.earth.earthhack.fabric.Bootstrap;
+import me.earth.earthhack.impl.managers.Managers;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -35,7 +35,7 @@ public class VisibilityManager {
     }
 
     private Complexity complexity() {
-        for (Module module : Bootstrap.modules()) {
+        for (Module module : Managers.MODULES.getRegistered()) {
             if (!"Settings".equalsIgnoreCase(module.name())) {
                 continue;
             }

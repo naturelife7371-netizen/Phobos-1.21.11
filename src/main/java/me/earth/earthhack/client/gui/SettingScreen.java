@@ -95,10 +95,12 @@ public final class SettingScreen extends Screen {
 
     @Override
     public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
-        if (context != null) {
-            // Same flat 64,64,64 fill as the archived black.png background.
-            context.fill(0, 0, width, height, 0xFF404040);
+        if (context == null || client == null || client.world != null) {
+            // In a world the archived GUI left the world visible.
+            return;
         }
+        // black.png is opaque black, so the archived background was black.
+        context.fill(0, 0, width, height, 0xFF000000);
     }
 
     @Override
