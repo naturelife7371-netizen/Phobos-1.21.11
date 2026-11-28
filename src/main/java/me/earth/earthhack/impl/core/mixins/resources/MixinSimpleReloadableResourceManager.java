@@ -60,7 +60,12 @@ public abstract class MixinSimpleReloadableResourceManager
                                                     .getPluginClassLoader();
             if (classLoader == null)
             {
-                throw new IllegalStateException("PluginClassLoader was null!");
+                // Fabric serves the mod's built-in "earthhack:" assets through
+                // the normal resource manager. The legacy Forge plugin path
+                // only exists after a plugin class loader was created; failing
+                // here leaves ResourceTexture without a GPU view and produces
+                // corrupted world pixels.
+                return;
             }
 
             supplier = new PluginResourceSupplier(
