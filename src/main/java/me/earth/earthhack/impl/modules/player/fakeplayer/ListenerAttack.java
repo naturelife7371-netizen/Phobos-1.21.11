@@ -32,7 +32,8 @@ final class ListenerAttack extends
 
         Entity entity = ((ICPacketUseEntity) event.getPacket())
                                                   .getAttackedEntity();
-        if (module.fakePlayer.equals(entity))
+        if (module.fakePlayer != null && entity != null
+                && module.fakePlayer.equals(entity))
         {
             event.setCancelled(true);
             if (CRITICALS.isEnabled()

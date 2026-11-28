@@ -44,7 +44,7 @@ public class CalculationMotion extends AbstractCalculation<CrystalDataMotion>
                 != BreakValidity.INVALID)
         {
             attack(this.breakData.getAntiTotem(), validity);
-            module.breakTimer.reset(module.breakDelay.getValue());
+            module.breakTimer.reset(module.getBreakDelay());
             module.antiTotemHelper.setTarget(null);
             module.antiTotemHelper.setTargetPos(null);
         }
@@ -52,7 +52,7 @@ public class CalculationMotion extends AbstractCalculation<CrystalDataMotion>
         {
             int packets = !module.rotate.getValue().noRotate(ACRotate.Break)
                     ? 1
-                    : module.packets.getValue();
+                    : module.getPackets();
 
             CrystalDataMotion firstRotation = null;
             List<CrystalDataMotion> valids = new ArrayList<>(packets);
@@ -82,7 +82,7 @@ public class CalculationMotion extends AbstractCalculation<CrystalDataMotion>
                 }
             }
 
-            int slowDelay = module.slowBreakDelay.getValue();
+            int slowDelay = module.getSlowBreakDelay();
             float slow = module.slowBreakDamage.getValue();
             if (valids.isEmpty())
             {
@@ -103,7 +103,7 @@ public class CalculationMotion extends AbstractCalculation<CrystalDataMotion>
                     boolean high = v.getDamage()
                             > module.slowBreakDamage.getValue();
                     if (high || module.breakTimer
-                                      .passed(module.slowBreakDelay.getValue()))
+                                      .passed(module.getSlowBreakDelay()))
                     {
                         slowReset = slowReset && !high;
                         if (v.getTiming() == CrystalDataMotion.Timing.POST
@@ -124,8 +124,8 @@ public class CalculationMotion extends AbstractCalculation<CrystalDataMotion>
         if (attacking)
         {
             module.breakTimer.reset(slowReset
-                    ? module.slowBreakDelay.getValue()
-                    : module.breakDelay.getValue());
+                    ? module.getSlowBreakDelay()
+                    : module.getBreakDelay());
         }
 
         return rotating && !module.rotate.getValue().noRotate(ACRotate.Place);

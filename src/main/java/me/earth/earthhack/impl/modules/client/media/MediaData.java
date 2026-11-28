@@ -8,6 +8,10 @@ final class MediaData extends DefaultData<Media>
     {
         super(module);
         register("Replacement", "The name you want to appear with.");
+        register("NameColor", "Colour applied to your name in chat and Tab.");
+        register("ColorName", "Enables the NameColor setting.");
+        register("Tab", "Shows your name in the Tab list too.");
+        register("Chat", "Replaces your name in chat and death messages.");
         register("Reload", "Use this in case you changed your" +
                 " name using an altmanager.");
         register(module.replaceCustom, "Renders custom names.");

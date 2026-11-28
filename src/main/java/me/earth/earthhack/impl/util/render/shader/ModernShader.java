@@ -596,6 +596,15 @@ public final class ModernShader implements AutoCloseable
         {
             return;
         }
+        // 1.21.11 rejects buffer writes while a render pass is open. Update
+        // the UBO before opening our pass, otherwise draw() crashes with
+        // "Close the existing render pass before performing additional
+        // commands" (visible with Skybox).
+        if (!uniforms.isEmpty())
+        {
+            upload();
+        }
+
         CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
         try (RenderPass pass = encoder.createRenderPass(
                 () -> "earthhack-shader-" + name, target, java.util.OptionalInt.empty()))
@@ -603,7 +612,6 @@ public final class ModernShader implements AutoCloseable
             pass.setPipeline(pipeline);
             if (!uniforms.isEmpty())
             {
-                upload();
                 pass.setUniform("EarthhackUniforms", uniformBuffer);
             }
             for (Map.Entry<String, String> entry : samplers.entrySet())

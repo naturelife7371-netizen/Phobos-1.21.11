@@ -4,6 +4,7 @@ import me.earth.earthhack.api.cache.ModuleCache;
 import me.earth.earthhack.api.cache.SettingCache;
 import me.earth.earthhack.api.setting.settings.BooleanSetting;
 import me.earth.earthhack.impl.modules.Caches;
+import me.earth.earthhack.impl.modules.client.media.Media;
 import me.earth.earthhack.impl.modules.misc.extratab.ExtraTab;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
@@ -31,6 +32,8 @@ public abstract class MixinGuiPlayerTabOverlay
 {
     private static final ModuleCache<ExtraTab> EXTRA_TAB =
             Caches.getModule(ExtraTab.class);
+    private static final ModuleCache<Media> MEDIA =
+            Caches.getModule(Media.class);
     private static final SettingCache<Boolean, BooleanSetting, ExtraTab>
         PING = Caches.getSetting(ExtraTab.class, BooleanSetting.class,
                                  "Ping", false);
@@ -88,8 +91,11 @@ public abstract class MixinGuiPlayerTabOverlay
     public void getPlayerNameHook(PlayerListEntry playerInfo,
                                   CallbackInfoReturnable<Text> info)
     {
-        info.setReturnValue(Text.literal(EXTRA_TAB.returnIfPresent(e ->
-                e.getName(playerInfo), getPlayerNameDefault(playerInfo))));
+        final String tabName = EXTRA_TAB.returnIfPresent(e ->
+                e.getName(playerInfo), getPlayerNameDefault(playerInfo));
+        // Media's replacement and name colour also apply to the Tab list.
+        final String name = MEDIA.returnIfPresent(m -> m.convertTab(tabName), tabName);
+        info.setReturnValue(Text.literal(name));
     }
 
     private String getPlayerNameDefault(PlayerListEntry info)

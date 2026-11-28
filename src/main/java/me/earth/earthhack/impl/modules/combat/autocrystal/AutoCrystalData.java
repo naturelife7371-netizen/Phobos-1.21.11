@@ -25,6 +25,10 @@ public class AutoCrystalData extends DefaultData<AutoCrystal>
     {
         super(module);
         register(module.pages, "Structures the Settings in the ClickGui.");
+        register(module.ultra, "Ultra aggressive timing: forces zero delays" +
+                " and maximum packets/multi-place.");
+        register(module.walk, "Does not hold back movement packets while" +
+                " crystals are being attacked.");
         register(module.place, "If you want to place Crystals or not.");
         register(module.targetMode, Target.DESCRIPTION);
         register(module.placeRange, "Range to the Block you want to place on.");

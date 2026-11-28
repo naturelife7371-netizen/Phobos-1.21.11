@@ -12,6 +12,7 @@ import me.earth.earthhack.impl.modules.player.automine.util.BigConstellation;
 import me.earth.earthhack.impl.modules.player.automine.util.IAutomine;
 import me.earth.earthhack.impl.modules.player.automine.util.IConstellation;
 import me.earth.earthhack.impl.modules.player.speedmine.Speedmine;
+import me.earth.earthhack.impl.modules.player.speedmine.mode.ESPMode;
 import me.earth.earthhack.impl.util.client.SimpleData;
 import me.earth.earthhack.impl.util.helpers.addable.BlockAddingModule;
 import me.earth.earthhack.impl.util.helpers.addable.ListType;
@@ -35,7 +36,7 @@ import java.util.concurrent.Future;
 
 public class AutoMine extends BlockAddingModule implements IAutomine
 {
-    private static final ModuleCache<Speedmine> SPEED_MINE =
+    protected static final ModuleCache<Speedmine> SPEED_MINE =
         Caches.getModule(Speedmine.class);
 
     protected final Setting<AutoMineMode> mode =
@@ -144,6 +145,17 @@ public class AutoMine extends BlockAddingModule implements IAutomine
     public final Setting<Boolean> dependOnSMCheck =
         register(new BooleanSetting("DependOnSMCheck", false));
 
+    // Same breaking-state ESP as Speedmine, drawn for the block AutoMine
+    // is currently attacking through Speedmine.
+    protected final Setting<ESPMode> esp =
+        register(new EnumSetting<>("ESP", ESPMode.None));
+    protected final Setting<Integer> blockAlpha =
+        register(new NumberSetting<>("BlockAlpha", 100, 0, 255));
+    protected final Setting<Integer> outlineAlpha =
+        register(new NumberSetting<>("OutlineAlpha", 100, 0, 255));
+    protected final Setting<Boolean> growRender =
+        register(new BooleanSetting("GrowRender", false));
+
     protected final Map<BlockPos, Long> blackList = new HashMap<>();
     protected final StopWatch constellationTimer = new StopWatch();
     protected final StopWatch terrainTimer = new StopWatch();
@@ -165,6 +177,7 @@ public class AutoMine extends BlockAddingModule implements IAutomine
         this.listeners.add(new ListenerMultiBlockChange(this));
         this.listeners.add(new ListenerWorldClient(this));
         this.listeners.add(new ListenerPlace(this));
+        this.listeners.add(new ListenerRender(this));
         this.listType.setValue(ListType.BlackList);
 
         SimpleData data = new SimpleData(this, "Automatically mines Blocks.");
@@ -198,6 +211,11 @@ public class AutoMine extends BlockAddingModule implements IAutomine
         data.register(resetIfNotValid, "Doesn't keep invalid positions mined.");
         data.register(mineBurrow, "Will mine players burrow blocks.");
         data.register(checkPlayerState, "Checks if a player burrowed in the meantime.");
+        data.register(esp, "Draws the block currently being broken with " +
+            "Speedmine's breaking-state ESP.");
+        data.register(blockAlpha, "Alpha of the filled breaking-state box.");
+        data.register(outlineAlpha, "Alpha of the breaking-state outline.");
+        data.register(growRender, "Shrinks the ESP box as the block breaks.");
         this.setData(data);
     }
 

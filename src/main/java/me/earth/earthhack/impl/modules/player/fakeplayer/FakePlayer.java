@@ -39,6 +39,7 @@ public class FakePlayer extends DisablingModule
     protected final List<Position> positions = new ArrayList<>();
     protected final StopWatch timer = new StopWatch();
     protected EntityPlayerAttack fakePlayer;
+    protected boolean pendingSpawn;
     protected int index;
 
     public FakePlayer()
@@ -63,6 +64,33 @@ public class FakePlayer extends DisablingModule
     @Override
     protected void onEnable()
     {
+        index = 0;
+        if (mc.world == null || mc.player == null)
+        {
+            // Enabling from the main menu used to throw an NPE and leave the
+            // module enabled with no entity, so it could never be tested.
+            pendingSpawn = true;
+            fakePlayer = null;
+            return;
+        }
+
+        pendingSpawn = false;
+        spawn();
+    }
+
+    /** Called again on world load when the module was enabled too early. */
+    public void trySpawn()
+    {
+        if (pendingSpawn && isEnabled() && fakePlayer == null
+                && mc.world != null && mc.player != null)
+        {
+            pendingSpawn = false;
+            spawn();
+        }
+    }
+
+    private void spawn()
+    {
         GameProfile profile = new GameProfile(new UUID(1, 1), "FakePlayer");
         if (!name.getValue().equalsIgnoreCase("FakePlayer"))
         {
@@ -72,7 +100,7 @@ public class FakePlayer extends DisablingModule
                 profile = new GameProfile(uuid, name.getValue());
             }
         }
-        index = 0;
+
         fakePlayer = (EntityPlayerAttack)
                 PlayerUtil.createFakePlayerAndAddToWorld(
                         profile,
@@ -84,7 +112,11 @@ public class FakePlayer extends DisablingModule
     @Override
     protected void onDisable()
     {
-        PlayerUtil.removeFakePlayer(fakePlayer);
+        pendingSpawn = false;
+        if (fakePlayer != null)
+        {
+            PlayerUtil.removeFakePlayer(fakePlayer);
+        }
         playRecording.setValue(false);
         record.setValue(false);
         fakePlayer = null;

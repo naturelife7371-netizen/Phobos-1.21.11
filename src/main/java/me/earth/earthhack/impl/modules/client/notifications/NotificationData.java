@@ -9,6 +9,8 @@ final class NotificationData extends DefaultData<Notifications>
         super(module);
         this.descriptions.put(module.modules,
                 "Announces when modules get toggled.");
+        this.descriptions.put(module.toggleMessages,
+                "Actually writes module toggle messages into chat.");
         this.descriptions.put(module.configure,
                 "Configure the which modules should be announced.");
         this.descriptions.put(module.categories,

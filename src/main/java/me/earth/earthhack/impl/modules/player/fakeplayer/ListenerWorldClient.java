@@ -15,6 +15,7 @@ final class ListenerWorldClient extends
     public void invoke(WorldClientEvent.Load event)
     {
         module.positions.clear();
+        module.trySpawn();
     }
 
 }

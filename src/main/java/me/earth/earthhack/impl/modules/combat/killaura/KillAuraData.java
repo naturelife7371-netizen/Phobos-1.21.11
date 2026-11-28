@@ -65,8 +65,9 @@ final class KillAuraData extends EntityTypeData<KillAura>
                 "Displays ArrayList info even when not attacking.");
         register(module.silent,
                 "Attacks with a Sword/Axe from the hotbar even while holding" +
-                " a different item. Switches to the weapon with a real slot" +
-                " update packet and switches back after the attack.");
+                " a different item. Silently swaps the weapon into the hand" +
+                " with a SWAP click and swaps back after the attack, so the" +
+                " visible hotbar slot never changes.");
     }
 
 }

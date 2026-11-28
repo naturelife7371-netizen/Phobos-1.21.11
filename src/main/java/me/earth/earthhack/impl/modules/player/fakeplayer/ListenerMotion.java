@@ -24,6 +24,15 @@ final class ListenerMotion extends
     @Override
     public void invoke(MotionUpdateEvent event)
     {
+        if (module.fakePlayer == null)
+        {
+            module.trySpawn();
+            if (module.fakePlayer == null)
+            {
+                return;
+            }
+        }
+
         boolean record = module.record.getValue();
         if (!record && wasRecording)
         {

@@ -21,7 +21,7 @@ final class ListenerPostPlace extends ModuleListener<AutoCrystal,
     {
         if (module.idPredict.getValue()
             && !module.noGod
-            && module.breakTimer.passed(module.breakDelay.getValue())
+            && module.breakTimer.passed(module.getBreakDelay())
             && !(module.stopWhenEating.getValue() && module.isEating())
             && !(module.stopWhenMining.getValue() && module.isMining())
             && mc.world != null
@@ -39,7 +39,7 @@ final class ListenerPostPlace extends ModuleListener<AutoCrystal,
                                    module.idPackets.getValue(),
                                    module.idDelay.getValue());
 
-            module.breakTimer.reset(module.breakDelay.getValue());
+            module.breakTimer.reset(module.getBreakDelay());
         }
     }
 

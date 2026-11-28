@@ -4,6 +4,7 @@ import me.earth.earthhack.api.cache.ModuleCache;
 import me.earth.earthhack.api.module.util.Category;
 import me.earth.earthhack.api.setting.Setting;
 import me.earth.earthhack.api.setting.settings.BooleanSetting;
+import me.earth.earthhack.api.setting.settings.EnumSetting;
 import me.earth.earthhack.api.setting.settings.StringSetting;
 import me.earth.earthhack.api.util.TextUtil;
 import me.earth.earthhack.impl.commands.util.CommandUtil;
@@ -19,6 +20,7 @@ import me.earth.earthhack.impl.util.thread.LookUpUtil;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -34,6 +36,14 @@ public class Media extends RegisteringModule<String, RemovingString>
 
     protected final Setting<String> replacement =
             register(new StringSetting("Replacement", "3arthqu4ke"));
+    protected final Setting<TextColor> nameColor =
+            register(new EnumSetting<>("NameColor", TextColor.None));
+    protected final Setting<Boolean> colorName =
+            register(new BooleanSetting("ColorName", true));
+    protected final Setting<Boolean> tab =
+            register(new BooleanSetting("Tab", true));
+    protected final Setting<Boolean> chat =
+            register(new BooleanSetting("Chat", true));
     protected final Setting<Boolean> replaceCustom =
             register(new BooleanSetting("Custom", false));
     protected final Setting<Boolean> dontShowInCommands =
@@ -69,6 +79,9 @@ public class Media extends RegisteringModule<String, RemovingString>
 
         this.pattern = compile(mc.getSession().getUsername());
         this.replacement.addObserver(event -> cache.clear());
+        this.nameColor.addObserver(event -> cache.clear());
+        this.colorName.addObserver(event -> cache.clear());
+        this.tab.addObserver(event -> cache.clear());
         this.replaceCustom.addObserver(event -> cache.clear());
         register(new BooleanSetting("Reload", false))
             .addObserver(event -> reload());
@@ -193,43 +206,76 @@ public class Media extends RegisteringModule<String, RemovingString>
      */
     public String convert(String text)
     {
-        if (!this.isEnabled() || text == null || pattern == null)
+        if (!this.isEnabled() || !chat.getValue()
+                || text == null || pattern == null)
         {
             return text;
         }
 
-        return cache.computeIfAbsent(text, v ->
+        return cache.computeIfAbsent(text, v -> replace(v, true));
+    }
+
+    /**
+     * Applies the same replacements to a Tab list name. Kept separate from
+     * {@link #convert(String)} so the Tab setting can be toggled on its own.
+     */
+    public String convertTab(String text)
+    {
+        if (!this.isEnabled() || !tab.getValue()
+                || text == null || pattern == null)
         {
-            String toAdd = text;
-            if (replaceCustom.getValue())
+            return text;
+        }
+
+        return replace(text, true);
+    }
+
+    /** The replacement name, optionally wrapped in the chosen name colour. */
+    public String getColoredReplacement()
+    {
+        String value = replacement.getValue();
+        if (colorName.getValue() && nameColor.getValue() != TextColor.None)
+        {
+            return nameColor.getValue().getColor()
+                    + value + TextColor.RESET;
+        }
+
+        return value;
+    }
+
+    private String replace(String text, boolean color)
+    {
+        String toAdd = text;
+        String colored = color ? getColoredReplacement() : replacement.getValue();
+        if (replaceCustom.getValue())
+        {
+            for (Map.Entry<Setting<String>, Pattern> entry
+                    : custom.entrySet())
             {
-                for (Map.Entry<Setting<String>, Pattern> entry
-                        : custom.entrySet())
+                if (getSetting(entry.getKey().getName()) != null
+                        && getSettings().contains(entry.getKey()))
                 {
-                    if (getSetting(entry.getKey().getName()) != null && getSettings().contains(entry.getKey()))
-                    {
-                        toAdd = entry.getValue()
-                                     .matcher(toAdd)
-                                     .replaceAll(entry.getKey().getValue());
-                    }
+                    toAdd = entry.getValue().matcher(toAdd)
+                            .replaceAll(Matcher.quoteReplacement(
+                                    entry.getKey().getValue()));
                 }
             }
+        }
 
-            if (PING_BYPASS.isEnabled() && pingBypass != null)
-            {
-                toAdd = pingBypass.matcher(toAdd)
-                                  .replaceAll(replacement.getValue());
-            }
+        if (PING_BYPASS.isEnabled() && pingBypass != null)
+        {
+            toAdd = pingBypass.matcher(toAdd)
+                    .replaceAll(Matcher.quoteReplacement(colored));
+        }
 
-            if (ACCOUNT_SPOOF.isEnabled())
-            {
-                toAdd = ACCOUNT_SPOOF.get().pattern
-                    .matcher(toAdd)
-                    .replaceAll(replacement.getValue());
-            }
+        if (ACCOUNT_SPOOF.isEnabled())
+        {
+            toAdd = ACCOUNT_SPOOF.get().pattern.matcher(toAdd)
+                    .replaceAll(Matcher.quoteReplacement(colored));
+        }
 
-            return pattern.matcher(toAdd).replaceAll(replacement.getValue());
-        });
+        return pattern.matcher(toAdd)
+                .replaceAll(Matcher.quoteReplacement(colored));
     }
 
     private Pattern compile(String name)

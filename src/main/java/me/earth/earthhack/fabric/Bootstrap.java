@@ -63,6 +63,7 @@ public final class Bootstrap {
         // --- MISC (archive lines 231-270) ---
         MODULES.add(new me.earth.earthhack.impl.modules.misc.announcer.Announcer());
         MODULES.add(new me.earth.earthhack.impl.modules.misc.antiaim.AntiAim());
+        MODULES.add(new me.earth.earthhack.impl.modules.misc.poplyana.Poplyana());
         MODULES.add(new me.earth.earthhack.impl.modules.misc.antipackets.AntiPackets());
         MODULES.add(new me.earth.earthhack.impl.modules.misc.antipotion.AntiPotion());
         MODULES.add(new me.earth.earthhack.impl.modules.misc.antivanish.AntiVanish());
@@ -110,6 +111,7 @@ public final class Bootstrap {
         MODULES.add(new me.earth.earthhack.impl.modules.movement.entityspeed.EntitySpeed());
         MODULES.add(new me.earth.earthhack.impl.modules.movement.fastswim.FastSwim());
         MODULES.add(new me.earth.earthhack.impl.modules.movement.flight.Flight());
+        MODULES.add(new me.earth.earthhack.impl.modules.movement.fakefly.FakeFly());
         MODULES.add(new me.earth.earthhack.impl.modules.movement.highjump.HighJump());
         MODULES.add(new me.earth.earthhack.impl.modules.movement.reversestep.ReverseStep());
         MODULES.add(new me.earth.earthhack.impl.modules.movement.icespeed.IceSpeed());

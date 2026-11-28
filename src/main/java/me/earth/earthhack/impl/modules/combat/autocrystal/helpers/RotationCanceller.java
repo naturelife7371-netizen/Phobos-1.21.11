@@ -65,6 +65,17 @@ public class RotationCanceller implements Globals
             return;
         }
 
+        // Holding back a packet that carries a position change freezes the
+        // player for MaxCancel ms. With Walk enabled those packets go straight
+        // to the server; rotation-only packets are still held so rotations
+        // keep working.
+        if (module.walk.getValue()
+                && event.getPacket() instanceof ICPacketPlayer
+                && ((ICPacketPlayer) event.getPacket()).isMoving())
+        {
+            return;
+        }
+
         event.setCancelled(true);
         last = event.getPacket();
         timer.reset();

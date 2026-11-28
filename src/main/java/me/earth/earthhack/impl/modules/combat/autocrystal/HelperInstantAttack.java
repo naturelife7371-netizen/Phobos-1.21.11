@@ -91,8 +91,8 @@ public class HelperInstantAttack implements Globals
             runnable.run();
         }
 
-        module.breakTimer.reset(slow ? module.slowBreakDelay.getValue()
-                                     : module.breakDelay.getValue());
+        module.breakTimer.reset(slow ? module.getSlowBreakDelay()
+                                     : module.getBreakDelay());
 
         event.addPostEvent(() ->
         {

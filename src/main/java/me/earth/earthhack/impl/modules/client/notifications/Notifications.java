@@ -29,6 +29,8 @@ public class Notifications extends Module
             register(new EnumSetting<>("Player-Color", TextColor.None));
     protected final Setting<Boolean> modules     =
             register(new BooleanSetting("Modules", true));
+    protected final Setting<Boolean> toggleMessages =
+            register(new BooleanSetting("Toggle-Messages", false));
     protected final Setting<Boolean> configure   =
             register(new BooleanSetting("Show-Modules", true));
     protected final Setting<Category.CategoryEnum> categories =
@@ -106,7 +108,7 @@ public class Notifications extends Module
     protected void onToggleModule(Module module, boolean enabled)
     {
         Setting<Boolean> setting = announceMap.get(module);
-        if (setting != null && setting.getValue())
+        if (setting != null && setting.getValue() && toggleMessages.getValue())
         {
             String message = TextColor.BOLD
                                 + module.getDisplayName()

@@ -100,7 +100,7 @@ final class ListenerSpawnObject extends
 
         if (!module.instant.getValue()
             || module.isPingBypass()
-            || !module.breakTimer.passed(module.breakDelay.getValue())
+            || !module.breakTimer.passed(module.getBreakDelay())
             || ANTISURROUND.returnIfPresent(AntiSurround::isActive, false)
             || LEG_SWITCH.returnIfPresent(LegSwitch::isActive, false))
         {
@@ -121,7 +121,7 @@ final class ListenerSpawnObject extends
             && stamp.isValid()
             && (stamp.getDamage() > module.slowBreakDamage.getValue()
                 || stamp.isShield()
-                || module.breakTimer.passed(module.slowBreakDelay.getValue())
+                || module.breakTimer.passed(module.getSlowBreakDelay())
                 || pos.down().equals(module.antiTotemHelper.getTargetPos())))
         {
             if (pos.equals(module.bombPos))

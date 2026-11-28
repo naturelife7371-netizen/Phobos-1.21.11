@@ -51,8 +51,11 @@ final class ListenerGameLoop extends ModuleListener<KillAura, GameLoopEvent>
 
             if (swordSlot != -1)
             {
+                // A real selected-slot update is visible and can be cancelled
+                // by Management/CooldownBypass, so Silent uses a server-side
+                // SWAP click that leaves the client slot untouched.
                 Locks.acquire(Locks.PLACE_SWITCH_LOCK,
-                        () -> InventoryUtil.switchTo(swordSlot));
+                        () -> InventoryUtil.bypassSwitch(swordSlot));
             }
 
             try
@@ -93,7 +96,7 @@ final class ListenerGameLoop extends ModuleListener<KillAura, GameLoopEvent>
                 if (swordSlot != -1)
                 {
                     Locks.acquire(Locks.PLACE_SWITCH_LOCK,
-                            () -> InventoryUtil.switchTo(last));
+                            () -> InventoryUtil.bypassSwitch(last));
                 }
             }
 

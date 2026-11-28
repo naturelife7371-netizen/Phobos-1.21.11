@@ -240,6 +240,7 @@ public class ModuleManager extends IterationRegister<Module>
 
         this.forceRegister(new Announcer());
         this.forceRegister(new AntiAim());
+        this.forceRegister(new me.earth.earthhack.impl.modules.misc.poplyana.Poplyana());
         this.forceRegister(new AntiPackets());
         this.forceRegister(new AntiPotion());
         this.forceRegister(new AntiVanish());
@@ -289,6 +290,7 @@ public class ModuleManager extends IterationRegister<Module>
         this.forceRegister(new EntitySpeed());
         this.forceRegister(new FastSwim());
         this.forceRegister(new Flight());
+        this.forceRegister(new me.earth.earthhack.impl.modules.movement.fakefly.FakeFly());
         this.forceRegister(new HighJump());
         this.forceRegister(new ReverseStep());
         this.forceRegister(new IceSpeed());

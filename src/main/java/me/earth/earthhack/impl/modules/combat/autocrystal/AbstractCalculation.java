@@ -309,7 +309,7 @@ public abstract class AbstractCalculation<T extends CrystalData>
                         != BreakValidity.INVALID)
         {
             attack(this.breakData.getAntiTotem(), validity);
-            module.breakTimer.reset(module.breakDelay.getValue());
+            module.breakTimer.reset(module.getBreakDelay());
             module.antiTotemHelper.setTarget(null);
             module.antiTotemHelper.setTargetPos(null);
         }
@@ -317,7 +317,7 @@ public abstract class AbstractCalculation<T extends CrystalData>
         {
             int packets = !module.rotate.getValue().noRotate(ACRotate.Break)
                             ? 1
-                            : module.packets.getValue();
+                            : module.getPackets();
 
             T firstRotation = null;
             List<T> valids = new ArrayList<>(packets);
@@ -340,7 +340,7 @@ public abstract class AbstractCalculation<T extends CrystalData>
                 }
             }
 
-            int slowDelay = module.slowBreakDelay.getValue();
+            int slowDelay = module.getSlowBreakDelay();
             float slow = module.slowBreakDamage.getValue();
             if (valids.isEmpty())
             {
@@ -362,7 +362,7 @@ public abstract class AbstractCalculation<T extends CrystalData>
                     if (high
                         || shouldDanger
                         || module.breakTimer
-                                 .passed(module.slowBreakDelay.getValue())
+                                 .passed(module.getSlowBreakDelay())
                             && valid.getDamage()
                                 >= module.minBreakDamage.getValue())
                     {
@@ -376,8 +376,8 @@ public abstract class AbstractCalculation<T extends CrystalData>
         if (attacking)
         {
             module.breakTimer.reset(slowReset
-                    ? module.slowBreakDelay.getValue()
-                    : module.breakDelay.getValue());
+                    ? module.getSlowBreakDelay()
+                    : module.getBreakDelay());
         }
 
         return rotating && !module.rotate.getValue().noRotate(ACRotate.Place);
@@ -388,7 +388,7 @@ public abstract class AbstractCalculation<T extends CrystalData>
         return module.attack.getValue()
                 && !noBreak
                 && Managers.SWITCH.getLastSwitch() >= module.cooldown.getValue()
-                && module.breakTimer.passed(module.breakDelay.getValue());
+                && module.breakTimer.passed(module.getBreakDelay());
     }
 
     protected boolean placeCheck()
@@ -413,14 +413,14 @@ public abstract class AbstractCalculation<T extends CrystalData>
             }
         }
 
-        return count < module.multiPlace.getValue()
+        return count < module.getMultiPlace()
                 && Managers.SWITCH.getLastSwitch()
                     >= module.placeCoolDown.getValue()
                 && module.place.getValue()
                 && (!attacking || module.multiTask.getValue())
                 && (!rotating
                     || module.rotate.getValue().noRotate(ACRotate.Place))
-                && module.placeTimer.passed(module.placeDelay.getValue())
+                && module.placeTimer.passed(module.getPlaceDelay())
                 && !noPlace;
     }
 
@@ -725,7 +725,7 @@ public abstract class AbstractCalculation<T extends CrystalData>
                                                module.idPackets.getValue(),
                                                0);
 
-                        module.breakTimer.reset(module.breakDelay.getValue());
+                        module.breakTimer.reset(module.getBreakDelay());
                         module.noGod = false;
                         return false;
                     }
@@ -899,7 +899,7 @@ public abstract class AbstractCalculation<T extends CrystalData>
             if (firstData.getMaxDamage() <= module.slowPlaceDmg.getValue()
                     && !module.shouldDanger())
             {
-                if (module.placeTimer.passed(module.slowPlaceDelay.getValue()))
+                if (module.placeTimer.passed(module.getSlowPlaceDelay()))
                 {
                     slow = true;
                 }
@@ -989,8 +989,8 @@ public abstract class AbstractCalculation<T extends CrystalData>
             module.liquidTimer.reset();
         }
 
-        module.placeTimer.reset(resetSlow ? module.slowPlaceDelay.getValue()
-                                    : module.placeDelay.getValue());
+        module.placeTimer.reset(resetSlow ? module.getSlowPlaceDelay()
+                                    : module.getPlaceDelay());
         BlockPos pos = data.getPos();
         BlockPos crystalPos = BlockPos.ofFloored(
             pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5);

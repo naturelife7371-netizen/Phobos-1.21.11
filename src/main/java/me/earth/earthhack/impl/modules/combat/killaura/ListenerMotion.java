@@ -308,7 +308,16 @@ final class ListenerMotion extends ModuleListener<KillAura, MotionUpdateEvent>
             int last = mc.player.getInventory().getSelectedSlot();
             if (slot != -1)
             {
-                InventoryUtil.switchTo(slot);
+                if (module.silentSwitch)
+                {
+                    // Silent switch: SWAP click puts the weapon in the hand
+                    // without an UpdateSelectedSlot packet to be cancelled.
+                    InventoryUtil.bypassSwitch(slot);
+                }
+                else
+                {
+                    InventoryUtil.switchTo(slot);
+                }
             }
 
             try
@@ -324,7 +333,14 @@ final class ListenerMotion extends ModuleListener<KillAura, MotionUpdateEvent>
                 if ((module.autoSwitch.getValue() != AuraSwitch.Keep
                         || module.silentSwitch) && slot != -1)
                 {
-                    InventoryUtil.switchTo(last);
+                    if (module.silentSwitch)
+                    {
+                        InventoryUtil.bypassSwitch(last);
+                    }
+                    else
+                    {
+                        InventoryUtil.switchTo(last);
+                    }
                 }
             }
         });

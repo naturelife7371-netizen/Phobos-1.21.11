@@ -91,6 +91,12 @@ public class AutoCrystal extends Module
     protected final Setting<ACPages> pages =
             register(new EnumSetting<>("Page", ACPages.Place))
                 .setComplexity(Complexity.Medium);
+    /** Ultra-aggressive timing: overrides the saved delays/packet counts. */
+    protected final Setting<Boolean> ultra =
+            register(new BooleanSetting("Ultra", true));
+    /** Keeps movement packets flowing while AutoCrystal rotates/attacks. */
+    public final Setting<Boolean> walk =
+            register(new BooleanSetting("Walk", true));
 
     /* ---------------- Place Settings -------------- */
     protected final Setting<Boolean> place =
@@ -951,9 +957,9 @@ public class AutoCrystal extends Module
 
     /* ---------------- Timers -------------- */
     protected final DiscreteTimer placeTimer =
-            new GuardTimer(1000, 5).reset(placeDelay.getValue());
+            new GuardTimer(1000, 5).reset(getPlaceDelay());
     protected final DiscreteTimer breakTimer =
-            new GuardTimer(1000, 5).reset(breakDelay.getValue());
+            new GuardTimer(1000, 5).reset(getBreakDelay());
     protected final StopWatch renderTimer = new StopWatch();
     protected final StopWatch bypassTimer = new StopWatch();
     protected final StopWatch obbyTimer = new StopWatch();
@@ -1067,6 +1073,32 @@ public class AutoCrystal extends Module
 
     public final HelperRange rangeHelper =
             new HelperRange(this);
+
+    /** Effective place delay; Ultra ignores the saved (slow) value. */
+    public int getPlaceDelay() {
+        return ultra.getValue() ? 0 : placeDelay.getValue();
+    }
+
+    /** Effective break delay; Ultra ignores the saved (slow) value. */
+    public int getBreakDelay() {
+        return ultra.getValue() ? 0 : breakDelay.getValue();
+    }
+
+    public int getSlowPlaceDelay() {
+        return ultra.getValue() ? 0 : slowPlaceDelay.getValue();
+    }
+
+    public int getSlowBreakDelay() {
+        return ultra.getValue() ? 0 : slowBreakDelay.getValue();
+    }
+
+    public int getPackets() {
+        return ultra.getValue() ? 5 : packets.getValue();
+    }
+
+    public int getMultiPlace() {
+        return ultra.getValue() ? 5 : multiPlace.getValue();
+    }
 
     public AutoCrystal() {
         this("AutoCrystal", Category.Combat);

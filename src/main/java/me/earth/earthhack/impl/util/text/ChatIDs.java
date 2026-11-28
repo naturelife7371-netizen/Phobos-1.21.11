@@ -11,4 +11,5 @@ public class ChatIDs
     public static final int PINGBYPASS = 6000;
     public static final int CHAT_GUI = 7000;
     public static final int ELEMENT = 8000;
+    public static final int POPLYANA = 9000;
 }
