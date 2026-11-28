@@ -1,6 +1,7 @@
 package me.earth.earthhack.impl.util.render;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.textures.GpuTextureView;
 import me.earth.earthhack.api.util.interfaces.Globals;
 import net.minecraft.client.gl.Framebuffer;
 
@@ -15,6 +16,9 @@ public final class OutlineUtil implements Globals
     private static boolean outlineActive;
     private static boolean stencilCompare;
     private static float lineWidth = 1.0F;
+    private static GpuTextureView previousColor;
+    private static GpuTextureView previousDepth;
+    private static boolean overrideSaved;
 
     private OutlineUtil() { }
 
@@ -49,6 +53,7 @@ public final class OutlineUtil implements Globals
         outlineActive = false;
         lineWidth = 1.0F;
         RenderAdapter.lineWidth(lineWidth);
+        restoreFBO();
     }
 
     /**
@@ -73,12 +78,31 @@ public final class OutlineUtil implements Globals
     {
         if (framebuffer instanceof Framebuffer buffer)
         {
+            if (!overrideSaved)
+            {
+                previousColor = RenderSystem.outputColorTextureOverride;
+                previousDepth = RenderSystem.outputDepthTextureOverride;
+                overrideSaved = true;
+            }
             RenderSystem.outputColorTextureOverride =
                     buffer.getColorAttachmentView();
             RenderSystem.outputDepthTextureOverride =
                     buffer.getDepthAttachmentView();
         }
         checkSetupFBO();
+    }
+
+    public static void restoreFBO()
+    {
+        if (!overrideSaved)
+        {
+            return;
+        }
+        RenderSystem.outputColorTextureOverride = previousColor;
+        RenderSystem.outputDepthTextureOverride = previousDepth;
+        previousColor = null;
+        previousDepth = null;
+        overrideSaved = false;
     }
 
     public static boolean isOutlineActive()

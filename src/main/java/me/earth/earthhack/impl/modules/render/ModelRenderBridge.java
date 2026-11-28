@@ -149,7 +149,10 @@ public final class ModelRenderBridge
                               boolean texture, boolean translucent,
                               boolean throughWalls)
     {
-        render(model, texture ? SOLID_TEXTURE : SOLID_TEXTURE, color,
+        // The archived Chams "Texture" setting bound the galaxy texture while
+        // the solid path disabled texturing. The boolean overload lost that
+        // choice and always used SOLID_TEXTURE.
+        render(model, texture ? GALAXY_TEXTURE : SOLID_TEXTURE, color,
                 translucent, throughWalls);
     }
 

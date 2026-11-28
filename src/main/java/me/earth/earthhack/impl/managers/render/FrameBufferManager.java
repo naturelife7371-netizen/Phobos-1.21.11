@@ -11,8 +11,6 @@ import org.lwjgl.glfw.GLFW;
 import static org.lwjgl.opengl.GL11.*;
 import static org.lwjgl.opengl.GL20.GL_CURRENT_PROGRAM;
 import static org.lwjgl.opengl.GL20.glUseProgram;
-import static org.lwjgl.opengl.GL30.GL_FRAMEBUFFER;
-import static org.lwjgl.opengl.GL30.glBindFramebuffer;
 
 /**
  * @author megyn
@@ -109,7 +107,7 @@ public class FrameBufferManager extends SubscriberImpl implements Globals
         }
         finally
         {
-            glBindFramebuffer(GL_FRAMEBUFFER, 0);
+            blockBuffer.unbind();
         }
     }
 }

@@ -73,7 +73,6 @@ public class ItemShader extends FramebufferShader
             }
         }
         bindSampler("image", overlay == null ? null : overlay.getGlTextureView());
-        uniform1i("image", 8);
         uniform1f("imageMix", imageMix);
         uniform1i("useImage", useImage ? 1 : 0);
     }

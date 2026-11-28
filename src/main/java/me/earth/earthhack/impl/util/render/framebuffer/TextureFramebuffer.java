@@ -18,6 +18,8 @@ public class TextureFramebuffer
     private SimpleFramebuffer framebuffer;
     private int width;
     private int height;
+    private GpuTextureView previousColor;
+    private GpuTextureView previousDepth;
 
     public TextureFramebuffer(int width, int height)
     {
@@ -68,6 +70,8 @@ public class TextureFramebuffer
      */
     public void bind()
     {
+        previousColor = RenderSystem.outputColorTextureOverride;
+        previousDepth = RenderSystem.outputDepthTextureOverride;
         RenderSystem.outputColorTextureOverride =
                 framebuffer.getColorAttachmentView();
         RenderSystem.outputDepthTextureOverride =
@@ -76,8 +80,10 @@ public class TextureFramebuffer
 
     public void unbind()
     {
-        RenderSystem.outputColorTextureOverride = null;
-        RenderSystem.outputDepthTextureOverride = null;
+        RenderSystem.outputColorTextureOverride = previousColor;
+        RenderSystem.outputDepthTextureOverride = previousDepth;
+        previousColor = null;
+        previousDepth = null;
     }
 
     public void deleteFramebuffer()

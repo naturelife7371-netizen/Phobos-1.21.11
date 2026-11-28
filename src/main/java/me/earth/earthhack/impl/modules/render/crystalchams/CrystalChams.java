@@ -64,7 +64,7 @@ public class CrystalChams extends Module {
                 if (chams.getValue())
                 {
                     ModelRenderBridge.render(event.getModel(),
-                            color.getValue().getRGB(), true,
+                            color.getValue().getRGB(), false,
                             throughWalls.getValue());
                 }
             }

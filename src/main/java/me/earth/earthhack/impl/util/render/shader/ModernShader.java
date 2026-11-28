@@ -7,10 +7,13 @@ import com.mojang.blaze3d.shaders.ShaderType;
 import com.mojang.blaze3d.systems.CommandEncoder;
 import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.textures.GpuTexture;
 import com.mojang.blaze3d.textures.GpuTextureView;
+import com.mojang.blaze3d.textures.TextureFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.GlImportProcessor;
+import net.minecraft.client.texture.NativeImage;
 import net.minecraft.client.gl.GpuSampler;
 import net.minecraft.client.gl.ShaderSourceGetter;
 import net.minecraft.client.gl.UniformType;
@@ -69,11 +72,13 @@ public final class ModernShader implements AutoCloseable
     private static final Pattern TEX_COORD_DECL = Pattern.compile(
             "(?m)^\\s*in\\s+vec4\\s+tex_coord\\s*;");
 
+    // The archived shaders were drawn as a scaled-GUI overlay with an
+    // orthographic projection. 1.21.11 owns ProjMat/ModelViewMat for the
+    // active pass, so use a clip-space fullscreen quad instead. Otherwise the
+    // 0..1 quad is projected with the world camera and lands in the wrong
+    // place with stale texture data.
     private static final String VERTEX_SOURCE =
             "#version 330\n"
-            + "#moj_import <minecraft:dynamictransforms.glsl>\n"
-            + "#moj_import <minecraft:projection.glsl>\n"
-            + "#moj_import <minecraft:globals.glsl>\n"
             + "in vec3 Position;\n"
             + "in vec3 Normal;\n"
             + "in vec2 UV;\n"
@@ -83,7 +88,7 @@ public final class ModernShader implements AutoCloseable
             + "out vec3 normal;\n"
             + "out vec4 tex_coord;\n"
             + "void main() {\n"
-            + "    gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);\n"
+            + "    gl_Position = vec4(Position.xy * 2.0 - 1.0, 0.0, 1.0);\n"
             + "    texCoord = UV;\n"
             + "    pos = Position;\n"
             + "    normal = Normal;\n"
@@ -141,10 +146,7 @@ public final class ModernShader implements AutoCloseable
                         com.mojang.blaze3d.platform.DepthTestFunction.NO_DEPTH_TEST)
                 .withDepthWrite(false)
                 .withCull(false)
-                .withBlend(BlendFunction.TRANSLUCENT)
-                .withUniform("Projection", UniformType.UNIFORM_BUFFER)
-                .withUniform("DynamicTransforms", UniformType.UNIFORM_BUFFER)
-                .withUniform("Globals", UniformType.UNIFORM_BUFFER);
+                .withBlend(BlendFunction.TRANSLUCENT);
         if (!uniforms.isEmpty())
         {
             builder.withUniform("EarthhackUniforms", UniformType.UNIFORM_BUFFER);
@@ -188,8 +190,15 @@ public final class ModernShader implements AutoCloseable
             String uniformName = matcher.group(2);
             if ("sampler2D".equals(type))
             {
-                String internal = "EarthhackSampler" + samplers.size();
-                samplers.put(uniformName, internal);
+                // Several archived shaders declare a sampler but never sample
+                // it. Registering those with the pipeline makes Minecraft warn
+                // about an unused sampler and leaves a texture unit bound to
+                // stale data. Only real samples get a pipeline sampler.
+                if (occurrences(source, uniformName) > 1)
+                {
+                    String internal = "EarthhackSampler" + samplers.size();
+                    samplers.put(uniformName, internal);
+                }
                 continue;
             }
             int slots = "mat4".equals(type) ? 4 : 1;
@@ -199,6 +208,63 @@ public final class ModernShader implements AutoCloseable
             slot += slots;
             byteOffset += size;
         }
+    }
+
+    private static int occurrences(String source, String identifier)
+    {
+        Matcher matcher = Pattern.compile("\\b" + Pattern.quote(identifier)
+                + "\\b").matcher(stripComments(source));
+        int count = 0;
+        while (matcher.find())
+        {
+            count++;
+        }
+        return count;
+    }
+
+    private static String stripComments(String source)
+    {
+        StringBuilder result = new StringBuilder(source.length());
+        boolean lineComment = false;
+        boolean blockComment = false;
+        for (int i = 0; i < source.length(); i++)
+        {
+            char c = source.charAt(i);
+            char next = i + 1 < source.length() ? source.charAt(i + 1) : '\0';
+            if (lineComment)
+            {
+                if (c == '\n')
+                {
+                    lineComment = false;
+                    result.append(c);
+                }
+                continue;
+            }
+            if (blockComment)
+            {
+                if (c == '*' && next == '/')
+                {
+                    blockComment = false;
+                    i++;
+                }
+                continue;
+            }
+            if (c == '/' && next == '/')
+            {
+                lineComment = true;
+                i++;
+            }
+            else if (c == '/' && next == '*')
+            {
+                blockComment = true;
+                i++;
+            }
+            else
+            {
+                result.append(c);
+            }
+        }
+        return result.toString();
     }
 
     private String translateFragment(String source)
@@ -518,8 +584,8 @@ public final class ModernShader implements AutoCloseable
     }
 
     /**
-     * Draws the translated shader over the supplied target. The quad vertices
-     * are in GUI pixel coordinates, matching the projection set by DrawContext.
+     * Draws the translated shader over the supplied target. The quad covers
+     * clip space; no pass-owned projection matrix is involved.
      */
     public void draw(GpuTextureView target, int width, int height)
     {
@@ -531,7 +597,6 @@ public final class ModernShader implements AutoCloseable
         try (RenderPass pass = encoder.createRenderPass(
                 () -> "earthhack-shader-" + name, target, java.util.OptionalInt.empty()))
         {
-            RenderSystem.bindDefaultUniforms(pass);
             pass.setPipeline(pipeline);
             if (!uniforms.isEmpty())
             {
@@ -541,14 +606,35 @@ public final class ModernShader implements AutoCloseable
             for (Map.Entry<String, String> entry : samplers.entrySet())
             {
                 GpuTextureView view = textures.get(entry.getValue());
-                if (view != null)
-                {
-                    pass.bindTexture(entry.getValue(), view, sampler);
-                }
+                // Always bind something. Leaving a sampler bound to the unit
+                // left over from a previous pass samples stale rainbow/galaxy
+                // data into the composite.
+                pass.bindTexture(entry.getValue(),
+                        view == null ? transparentView() : view, sampler);
             }
             pass.setVertexBuffer(0, quadVertices());
             pass.draw(6, 0);
         }
+    }
+
+    private static synchronized GpuTextureView transparentView()
+    {
+        if (TRANSPARENT_VIEW != null)
+        {
+            return TRANSPARENT_VIEW;
+        }
+        GpuTexture texture = RenderSystem.getDevice().createTexture(
+                () -> "earthhack-transparent-sampler",
+                GpuTexture.USAGE_TEXTURE_BINDING | GpuTexture.USAGE_COPY_DST,
+                TextureFormat.RGBA8, 1, 1, 1, 1);
+        ByteBuffer pixel = ByteBuffer.allocateDirect(Integer.BYTES)
+                .order(ByteOrder.nativeOrder());
+        pixel.putInt(0).flip();
+        RenderSystem.getDevice().createCommandEncoder().writeToTexture(
+                texture, pixel, NativeImage.Format.RGBA, 0, 0, 0, 0, 1, 1);
+        TRANSPARENT_TEXTURE = texture;
+        TRANSPARENT_VIEW = RenderSystem.getDevice().createTextureView(texture);
+        return TRANSPARENT_VIEW;
     }
 
     private static GpuBuffer quadVertices()
@@ -585,6 +671,8 @@ public final class ModernShader implements AutoCloseable
     }
 
     private static GpuBuffer QUAD_VERTICES;
+    private static GpuTexture TRANSPARENT_TEXTURE;
+    private static GpuTextureView TRANSPARENT_VIEW;
 
     private record Uniform(String name, String type, int slot,
                            int offset, int size) { }
