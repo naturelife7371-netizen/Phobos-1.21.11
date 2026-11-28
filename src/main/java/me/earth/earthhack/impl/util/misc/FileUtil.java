@@ -75,7 +75,12 @@ public class FileUtil
                 writeFile(file, data);
             }
 
-            e.printStackTrace();
+            // A missing config file is expected on first launch and is
+            // recreated above. Do not print a stack trace for it.
+            if (!(e instanceof NoSuchFileException))
+            {
+                e.printStackTrace();
+            }
         }
 
         return Collections.emptyList();
@@ -87,6 +92,11 @@ public class FileUtil
 
         try
         {
+            Path parent = path.getParent();
+            if (parent != null)
+            {
+                Files.createDirectories(parent);
+            }
             Files.write(path, data, StandardCharsets.UTF_8, Files.exists(path)
                     ? StandardOpenOption.APPEND : StandardOpenOption.CREATE);
         }

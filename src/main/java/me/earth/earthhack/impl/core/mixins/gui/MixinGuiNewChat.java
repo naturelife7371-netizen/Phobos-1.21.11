@@ -48,8 +48,6 @@ public abstract class MixinGuiNewChat implements IGuiNewChat
      = Caches.getModule(Media.class);
     private static final SettingCache<Boolean, BooleanSetting, Chat> TIME_STAMPS
      = Caches.getSetting(Chat.class, BooleanSetting.class, "TimeStamps", false);
-    private static final SettingCache<Boolean, BooleanSetting, Chat> RAINBOW
-     = Caches.getSetting(Chat.class, BooleanSetting.class, "RainbowTimeStamps", false);
     private static final SettingCache<Boolean, BooleanSetting, Chat> CLEAN
      = Caches.getSetting(Chat.class, BooleanSetting.class, "Clean", false);
     private static final SettingCache<Boolean, BooleanSetting, Chat> INFINITE
