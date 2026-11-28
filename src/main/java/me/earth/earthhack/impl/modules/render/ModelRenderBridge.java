@@ -4,6 +4,7 @@ import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.DepthTestFunction;
 import me.earth.earthhack.impl.util.render.RenderAdapter;
+import me.earth.earthhack.impl.util.render.TextureLoader;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.model.ModelPart;
@@ -176,6 +177,10 @@ public final class ModelRenderBridge
                                            boolean translucent,
                                            boolean throughWalls)
     {
+        // RenderSetup.getTextures() dereferences the GpuTextureView when the
+        // batch is submitted. Textures registered after the resource reload
+        // have no view yet, so upload them here exactly as 1.8 bound them.
+        TextureLoader.ensure(texture);
         if (texture.equals(RAINBOW_TEXTURE))
         {
             return throughWalls ? RAINBOW_THROUGH : RAINBOW;

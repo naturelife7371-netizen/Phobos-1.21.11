@@ -4,6 +4,7 @@ import me.earth.earthhack.api.event.bus.EventListener;
 import me.earth.earthhack.api.event.bus.instance.Bus;
 import me.earth.earthhack.impl.event.events.render.Render2DEvent;
 import me.earth.earthhack.impl.event.events.render.Render3DEvent;
+import me.earth.earthhack.impl.util.render.TextureLoader;
 import com.mojang.blaze3d.textures.GpuTextureView;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.minecraft.client.MinecraftClient;
@@ -441,6 +442,8 @@ public final class RenderAdapter
 
     public static VertexConsumer entity(Identifier texture)
     {
+        // RenderLayers resolves the texture view when this batch is submitted.
+        TextureLoader.ensure(texture);
         return consumers().getBuffer(RenderLayers.entityCutoutNoCull(texture));
     }
 

@@ -1,5 +1,6 @@
 package me.earth.earthhack.impl.util.render.entity;
 
+import me.earth.earthhack.impl.util.render.TextureLoader;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.RenderLayers;
 import net.minecraft.client.render.entity.model.EntityModel;
@@ -16,7 +17,10 @@ public abstract class CustomModelBase extends EntityModel<EntityRenderState>
     public CustomModelBase(List<CustomModelRenderer> customRenderers)
     {
         super(new ModelPart(List.of(), Map.of()),
-                id -> RenderLayers.entityCutoutNoCull(id));
+                id -> {
+                    TextureLoader.ensure(id);
+                    return RenderLayers.entityCutoutNoCull(id);
+                });
         this.customRenderers = new ArrayList<>(customRenderers);
     }
 

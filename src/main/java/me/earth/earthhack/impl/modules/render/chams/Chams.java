@@ -13,6 +13,7 @@ import me.earth.earthhack.impl.util.minecraft.EntityType;
 import me.earth.earthhack.impl.util.render.GlShader;
 import me.earth.earthhack.impl.util.render.OutlineUtil;
 import me.earth.earthhack.impl.util.render.RenderUtil;
+import me.earth.earthhack.impl.util.render.TextureLoader;
 import me.earth.earthhack.impl.util.text.ChatUtil;
 import me.earth.earthhack.impl.util.text.TextColor;
 import net.minecraft.client.texture.DynamicTexture;
@@ -110,7 +111,10 @@ public class Chams extends Module
         this.listeners.add(new ListenerRenderEntity(this));
         this.listeners.add(new ListenerRenderLayers(this));
         this.setData(new ChamsData(this));
-        mc.getTextureManager().registerTexture(Chams.GALAXY_LOCATION);
+        // registerTexture only inserts a ResourceTexture; 1.8 lazily uploaded
+        // it on first bind, so do the equivalent here before any RenderLayer
+        // can dereference its GpuTextureView.
+        TextureLoader.ensure(Chams.GALAXY_LOCATION);
         this.customShaderLocation.addObserver(e -> {
             if (!e.isCancelled() && !"None!".equalsIgnoreCase(e.getValue())) {
                 loadCustomShader(e.getValue());

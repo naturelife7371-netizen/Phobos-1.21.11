@@ -6,6 +6,7 @@ import me.earth.earthhack.impl.modules.Caches;
 import me.earth.earthhack.impl.modules.render.ModelRenderBridge;
 import me.earth.earthhack.impl.modules.render.itemchams.ItemChams;
 import me.earth.earthhack.impl.modules.render.rainbowenchant.RainbowEnchant;
+import me.earth.earthhack.impl.util.render.TextureLoader;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
@@ -58,6 +59,9 @@ public abstract class MixinRenderItem implements IRenderItem
             return;
         }
 
+        TextureLoader.ensure(RESOURCE);
+        TextureLoader.ensure(Identifier.ofVanilla(
+                "textures/misc/enchanted_item_glint.png"));
         RenderLayer layer = ITEM_CHAMS.isEnabled()
             ? RenderLayers.entityCutoutNoCull(RESOURCE)
             : RenderLayers.entityCutoutNoCull(
@@ -88,6 +92,7 @@ public abstract class MixinRenderItem implements IRenderItem
             boolean glint,
             boolean translucent)
     {
+        TextureLoader.ensure(RESOURCE);
         RenderLayer chosen = ENCHANT.isEnabled()
             ? RenderLayers.entityCutoutNoCull(RESOURCE)
             : layer;
