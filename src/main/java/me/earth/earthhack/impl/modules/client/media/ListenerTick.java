@@ -1,25 +1,15 @@
 package me.earth.earthhack.impl.modules.client.media;
 
+import io.netty.buffer.Unpooled;
 import me.earth.earthhack.impl.event.events.misc.TickEvent;
 import me.earth.earthhack.impl.event.listeners.ModuleListener;
 import me.earth.earthhack.impl.modules.client.pingbypass.packets.PayloadIDs;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import me.earth.earthhack.pingbypass.protocol.PbCustomPayload;
 import net.minecraft.network.PacketByteBuf;
-import net.minecraft.network.codec.PacketCodec;
-import net.minecraft.network.packet.CustomPayload;
 import net.minecraft.network.packet.c2s.common.CustomPayloadC2SPacket;
-import net.minecraft.util.Identifier;
 
 final class ListenerTick extends ModuleListener<Media, TickEvent>
 {
-    private static final CustomPayload.Id<PingBypassPayload> ID =
-        new CustomPayload.Id<>(Identifier.of("earthhack", "pingbypass"));
-
-    static
-    {
-        PayloadTypeRegistry.playC2S().register(ID, PingBypassPayload.CODEC);
-    }
-
     public ListenerTick(Media module)
     {
         super(module, TickEvent.class);
@@ -42,9 +32,13 @@ final class ListenerTick extends ModuleListener<Media, TickEvent>
             }
             else if (!module.send)
             {
+                // The archive sent this short on the shared "PingBypass"
+                // channel. Reuse that registered payload; registering a
+                // second codec under the same id throws in Fabric.
+                PacketByteBuf buffer = new PacketByteBuf(Unpooled.buffer());
+                buffer.writeShort(PayloadIDs.NAME);
                 mc.player.networkHandler.sendPacket(
-                    new CustomPayloadC2SPacket(
-                        new PingBypassPayload(PayloadIDs.NAME)));
+                    new CustomPayloadC2SPacket(new PbCustomPayload(buffer)));
 
                 // BufferUtil.releaseBuffer(buffer);
                 module.send = true;
@@ -56,19 +50,4 @@ final class ListenerTick extends ModuleListener<Media, TickEvent>
             module.cache.clear();
         }
     }
-
-    private record PingBypassPayload(short id) implements CustomPayload
-    {
-        private static final PacketCodec<PacketByteBuf, PingBypassPayload> CODEC =
-            CustomPayload.codecOf(
-                (payload, buffer) -> buffer.writeShort(payload.id),
-                buffer -> new PingBypassPayload(buffer.readShort()));
-
-        @Override
-        public Id<? extends CustomPayload> getId()
-        {
-            return ID;
-        }
-    }
-
 }
