@@ -108,6 +108,9 @@ public final class ClickGuiScreen extends Screen {
         if (context == null || width <= 0 || height <= 0 || categories == null) {
             return;
         }
+        // This screen does not call super.render(), so it owns its background.
+        // The override fills a flat colour and disables blur, so this is safe.
+        this.renderBackground(context, mouseX, mouseY, delta);
         for (LegacyFrame frame : frames) {
             frame.screenBounds(width, height);
         }

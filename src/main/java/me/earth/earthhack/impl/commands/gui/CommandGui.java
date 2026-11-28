@@ -73,18 +73,25 @@ public class CommandGui extends Screen implements Globals
     }
 
     @Override
-    public void render(DrawContext context, int mouseX, int mouseY, float delta)
+    public void renderBackground(DrawContext context, int mouseX, int mouseY,
+                                 float delta)
     {
+        // Screen.render() calls this exactly once. Choosing the background
+        // here avoids the duplicate-blur crash from drawing it in render().
         if (BACK.getValue())
         {
-            this.renderBackground(context, mouseX, mouseY, delta);
+            super.renderBackground(context, mouseX, mouseY, delta);
         }
         else
         {
             context.drawTexturedQuad(
                     BLACK_PNG, 0, 0, this.width, this.height, 0F, 0F, 1F, 1F);
         }
+    }
 
+    @Override
+    public void render(DrawContext context, int mouseX, int mouseY, float delta)
+    {
         context.createNewRootLayer();
         mc.inGameHud.getChatHud().render(context,
                 mc.textRenderer,

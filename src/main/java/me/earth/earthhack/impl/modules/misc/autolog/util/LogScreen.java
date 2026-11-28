@@ -102,7 +102,7 @@ public class LogScreen extends Screen
     public void render(DrawContext context, int mouseX, int mouseY,
                        float deltaTicks)
     {
-        this.renderBackground(context, mouseX, mouseY, deltaTicks);
+        // Screen.render() already renders the background in 1.21.11.
         context.drawCenteredTextWithShadow(textRenderer,
                 Text.literal(message),
                 width / 2,

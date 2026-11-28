@@ -57,11 +57,7 @@ public class GuiScreenTab extends Screen
                        int mouseY,
                        float deltaTicks)
     {
-        if (client.world == null)
-        {
-            this.renderBackground(context, mouseX, mouseY, deltaTicks);
-        }
-
+        // Screen.render() renders the background itself in 1.21.11.
         super.render(context, mouseX, mouseY, deltaTicks);
     }
 

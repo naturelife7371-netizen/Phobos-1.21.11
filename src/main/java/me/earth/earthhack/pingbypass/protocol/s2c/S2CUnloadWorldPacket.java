@@ -110,7 +110,7 @@ public class S2CUnloadWorldPacket extends S2CPacket implements Globals {
                     Text.literal("PingBypass timed out!"));
             }
 
-            this.renderBackground(context, mouseX, mouseY, partialTicks);
+            // Screen.render() already renders the background in 1.21.11.
             context.drawCenteredTextWithShadow(
                 this.textRenderer, message, this.width / 2,
                 this.height / 2 - 50, 16777215);

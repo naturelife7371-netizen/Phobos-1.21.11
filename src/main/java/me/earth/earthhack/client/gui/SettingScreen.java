@@ -106,6 +106,8 @@ public final class SettingScreen extends Screen {
         if (context == null || module == null || width <= 0 || height <= 0) {
             return;
         }
+        // No super.render() here; the overridden background is blur-free.
+        this.renderBackground(context, mouseX, mouseY, delta);
         clampScroll();
         int left = Math.round(panelX);
         int top = Math.round(panelY);
