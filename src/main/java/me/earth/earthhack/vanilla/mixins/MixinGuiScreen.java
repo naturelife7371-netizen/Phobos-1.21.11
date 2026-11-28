@@ -1,6 +1,7 @@
 package me.earth.earthhack.vanilla.mixins;
 
 import me.earth.earthhack.api.event.bus.instance.Bus;
+import me.earth.earthhack.vanilla.GuiScreenHooks;
 import me.earth.earthhack.impl.core.ducks.gui.IGuiContainer;
 import me.earth.earthhack.impl.event.events.render.ToolTipEvent;
 import net.minecraft.client.gui.DrawContext;

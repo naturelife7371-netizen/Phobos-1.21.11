@@ -83,7 +83,7 @@ public final class ModernShader implements AutoCloseable
             + "out vec3 normal;\n"
             + "out vec4 tex_coord;\n"
             + "void main() {\n"
-            + "    gl_Position = ProjMat * ModelViewMat * vec4(Position * ScreenSize, 1.0);\n"
+            + "    gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);\n"
             + "    texCoord = UV;\n"
             + "    pos = Position;\n"
             + "    normal = Normal;\n"

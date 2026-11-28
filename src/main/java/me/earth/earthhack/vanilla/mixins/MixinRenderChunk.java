@@ -1,6 +1,7 @@
 package me.earth.earthhack.vanilla.mixins;
 
 import me.earth.earthhack.api.event.bus.instance.Bus;
+import me.earth.earthhack.vanilla.BlockLayerOverride;
 import me.earth.earthhack.impl.event.events.render.BlockLayerEvent;
 import net.minecraft.block.BlockState;
 import net.minecraft.client.render.BlockRenderLayer;
