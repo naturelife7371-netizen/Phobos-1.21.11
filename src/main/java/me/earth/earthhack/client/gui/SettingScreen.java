@@ -93,27 +93,26 @@ public final class SettingScreen extends Screen {
             }
             component.setOffsetY(offsetY);
             component.moved(panelX, panelY + scrollY);
-            offsetY += ROW_HEIGHT;
+            // Color components change their own height when the picker opens.
+            // The archived GUI advanced by component.getHeight(), not by a
+            // fixed row height; otherwise the expanded picker overlaps the
+            // following rows and its slider/alpha controls are unclickable.
+            offsetY += Math.max(ROW_HEIGHT, component.getHeight());
         }
         panelHeight = offsetY + 2F;
     }
 
     private void clampScroll() {
         float visible = Math.max(ROW_HEIGHT, height - panelY - HEADER_HEIGHT - 18F);
-        float content = visibleCount() * ROW_HEIGHT;
+        float content = 0F;
+        for (LegacyComponent component : components) {
+            if (isVisible(component)) {
+                content += Math.max(ROW_HEIGHT, component.getHeight());
+            }
+        }
         int min = content > visible ? (int) (visible - content) : 0;
         scrollY = LegacyRender2D.clampInt(scrollY, min, 0);
         layout();
-    }
-
-    private int visibleCount() {
-        int count = 0;
-        for (LegacyComponent component : components) {
-            if (isVisible(component)) {
-                count++;
-            }
-        }
-        return count;
     }
 
     @Override
@@ -166,6 +165,9 @@ public final class SettingScreen extends Screen {
                 component.drawScreen(context, textRenderer, mouseX, mouseY, delta);
             }
         }
+        // drawScreen can resize the expanded color picker; refresh offsets so
+        // the next click uses the same bounds that were rendered.
+        layout();
         context.disableScissor();
 
         LegacyRender2D.text(context, textRenderer, module.name(), panelX + 3,
