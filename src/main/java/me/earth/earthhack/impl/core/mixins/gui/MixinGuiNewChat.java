@@ -506,9 +506,8 @@ public abstract class MixinGuiNewChat implements IGuiNewChat
 
     /**
      * In 1.21.11 the background fill for a chat line lives in the private
-     * static helper bound as a LineConsumer, not in the public render method.
-     * Mixin passes the redirected receiver and its five arguments first,
-     * followed by the captured arguments of method_75802.
+     * helper bound as a LineConsumer. The redirect only sees the non-static
+     * receiver and the five fill arguments; @Redirect has no local capture.
      */
     @Redirect(
         method = "method_75802(IILnet/minecraft/client/gui/hud/ChatHud$Backend;" +
@@ -522,15 +521,7 @@ public abstract class MixinGuiNewChat implements IGuiNewChat
                                      int top,
                                      int right,
                                      int bottom,
-                                     int color,
-                                     int start,
-                                     int lineHeight,
-                                     ChatHud.Backend targetBackend,
-                                     int y,
-                                     float opacity,
-                                     ChatHudLine.Visible visible,
-                                     int width,
-                                     float scale)
+                                     int color)
     {
         if (CHAT.isEnabled() && CLEAN.getValue())
         {

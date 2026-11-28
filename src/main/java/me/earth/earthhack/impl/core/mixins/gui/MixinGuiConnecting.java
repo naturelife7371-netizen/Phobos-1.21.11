@@ -26,7 +26,13 @@ public abstract class MixinGuiConnecting {
         method = "connect",
         at = @At("HEAD"),
         argsOnly = true)
-    private static ServerInfo initHook(ServerInfo info, ServerAddress address)
+    private static ServerInfo initHook(ServerInfo info,
+                                       Screen parent,
+                                       MinecraftClient mc,
+                                       ServerAddress address,
+                                       ServerInfo serverInfo,
+                                       boolean quickPlay,
+                                       CookieStorage cookies)
     {
         if (PingBypass.isServer())
         {

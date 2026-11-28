@@ -310,14 +310,15 @@ public abstract class MixinEntityRenderer
                      "ILnet/minecraft/client/render/RenderTickCounter;" +
                      "FLnet/minecraft/client/world/ClientWorld;)" +
                      "Lorg/joml/Vector4f;"))
-    private Vector4f fogHook(Camera camera,
+    private Vector4f fogHook(FogRenderer renderer,
+                             Camera camera,
                              int start,
                              RenderTickCounter tickCounter,
                              float tickProgress,
                              ClientWorld world)
     {
         Vector4f color =
-            fogRenderer.applyFog(camera, start, tickCounter, tickProgress, world);
+            renderer.applyFog(camera, start, tickCounter, tickProgress, world);
         if (MANAGEMENT.isPresent()
             && MANAGEMENT.get().isUsingCustomFogColor())
         {

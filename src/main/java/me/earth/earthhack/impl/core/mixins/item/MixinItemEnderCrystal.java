@@ -15,6 +15,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 
 @Mixin(EndCrystalItem.class)
 public abstract class MixinItemEnderCrystal
@@ -50,10 +51,11 @@ public abstract class MixinItemEnderCrystal
                             "Ljava/util/function/Predicate;)Ljava/util/List;"))
     private List<Entity> getEntitiesWithinAABBExcludingEntityHook(World world,
                                                                   Entity entityIn,
-                                                                  Box bb)
+                                                                  Box bb,
+                                                                  Predicate<? super Entity> predicate)
     {
         List<Entity> entities =
-                world.getOtherEntities(entityIn, bb, null);
+                world.getOtherEntities(entityIn, bb, predicate);
 
         if (FREECAM.isEnabled())
         {
