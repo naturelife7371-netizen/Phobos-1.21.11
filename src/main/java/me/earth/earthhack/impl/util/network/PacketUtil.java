@@ -39,6 +39,7 @@ import net.minecraft.util.math.Vec3d;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Modifier;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.util.HashSet;
@@ -55,13 +56,52 @@ public class PacketUtil implements Globals
     {
         try
         {
-            Field attack = PlayerInteractEntityC2SPacket.class
-                    .getDeclaredField("ATTACK");
+            // Field and enum names are remapped in production, so locate the
+            // attack handler by its type instead of by reflection on "ATTACK".
+            Constructor<?> ctor = null;
+            Class<?> handlerType = null;
+            for (Constructor<?> candidate :
+                    PlayerInteractEntityC2SPacket.class
+                            .getDeclaredConstructors())
+            {
+                Class<?>[] params = candidate.getParameterTypes();
+                if (params.length == 3 && params[0] == int.class
+                        && params[1] == boolean.class)
+                {
+                    ctor = candidate;
+                    handlerType = params[2];
+                    break;
+                }
+            }
+
+            if (ctor == null || handlerType == null)
+            {
+                throw new NoSuchMethodException(
+                        "PlayerInteractEntityC2SPacket attack constructor");
+            }
+
+            Field attack = null;
+            for (Field candidate :
+                    PlayerInteractEntityC2SPacket.class.getDeclaredFields())
+            {
+                if (Modifier.isStatic(candidate.getModifiers())
+                        && candidate.getType() == handlerType)
+                {
+                    attack = candidate;
+                    break;
+                }
+            }
+
+            if (attack == null)
+            {
+                throw new NoSuchFieldException(
+                        "PlayerInteractEntityC2SPacket attack handler");
+            }
+
             attack.setAccessible(true);
             ATTACK_TYPE_HANDLER = attack.get(null);
-            ATTACK_CONSTRUCTOR = PlayerInteractEntityC2SPacket.class
-                    .getDeclaredConstructor(
-                        int.class, boolean.class, attack.getType());
+            ATTACK_CONSTRUCTOR =
+                    (Constructor<PlayerInteractEntityC2SPacket>) ctor;
             ATTACK_CONSTRUCTOR.setAccessible(true);
         }
         catch (ReflectiveOperationException e)

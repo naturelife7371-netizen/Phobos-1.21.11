@@ -132,22 +132,26 @@ public final class RenderAdapter
 
     public static MatrixStack matrices()
     {
-        return worldEvent().matrices();
+        Render3DEvent event = worldEvent();
+        return event == null ? null : event.matrices();
     }
 
     public static MatrixStack.Entry matrixEntry()
     {
-        return matrices().peek();
+        MatrixStack stack = matrices();
+        return stack == null ? null : stack.peek();
     }
 
     public static VertexConsumerProvider consumers()
     {
-        return worldEvent().consumers();
+        Render3DEvent event = worldEvent();
+        return event == null ? null : event.consumers();
     }
 
     public static Camera camera()
     {
-        return worldEvent().camera();
+        Render3DEvent event = worldEvent();
+        return event == null ? null : event.camera();
     }
 
     public static float partialTicks()
@@ -158,12 +162,14 @@ public final class RenderAdapter
 
     public static DrawContext context()
     {
-        return guiEvent().context();
+        Render2DEvent event = guiEvent();
+        return event == null ? null : event.context();
     }
 
     public static TextRenderer textRenderer()
     {
-        return guiEvent().textRenderer();
+        Render2DEvent event = guiEvent();
+        return event == null ? null : event.textRenderer();
     }
 
     public static Window window()
