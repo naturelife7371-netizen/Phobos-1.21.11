@@ -50,9 +50,6 @@ public final class LegacyModuleComponent extends LegacyComponent {
             if (component == null) {
                 continue;
             }
-            if (component instanceof LegacyKeybindComponent) {
-                ((LegacyKeybindComponent) component).keyWriter(module::key);
-            }
             components.add(component);
             offsetY += 14;
 
@@ -180,11 +177,8 @@ public final class LegacyModuleComponent extends LegacyComponent {
     public void keyTyped(KeyInput input) {
         super.keyTyped(input);
         for (LegacyComponent component : components) {
-            // A BIND row can be waiting for input even while the module body
-            // is collapsed; only that row must still receive the key.
-            boolean bindWaiting = component instanceof LegacyKeybindComponent
-                    && ((LegacyKeybindComponent) component).isBinding();
-            if ((isExtended() && isSettingVisible(component)) || bindWaiting) {
+            if ((isExtended() && isSettingVisible(component))
+                    || isWaitingForInput(component)) {
                 component.keyTyped(input);
             }
         }
@@ -193,14 +187,19 @@ public final class LegacyModuleComponent extends LegacyComponent {
     @Override
     public void charTyped(CharInput input) {
         super.charTyped(input);
-        if (!isExtended()) {
-            return;
-        }
         for (LegacyComponent component : components) {
-            if (isSettingVisible(component)) {
+            if ((isExtended() && isSettingVisible(component))
+                    || isWaitingForInput(component)) {
                 component.charTyped(input);
             }
         }
+    }
+
+    private boolean isWaitingForInput(LegacyComponent component) {
+        return (component instanceof LegacyKeybindComponent
+                && ((LegacyKeybindComponent) component).isBinding())
+                || (component instanceof LegacyStringComponent
+                && ((LegacyStringComponent) component).isListening);
     }
 
     @Override

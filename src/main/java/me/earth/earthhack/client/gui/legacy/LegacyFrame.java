@@ -79,15 +79,14 @@ public abstract class LegacyFrame {
     }
 
     public void keyTyped(KeyInput input) {
-        if (isExtended()) {
-            components.forEach(component -> component.keyTyped(input));
-        }
+        // A BIND/string row can still be waiting for input while this frame is
+        // collapsed. ClickGuiScreen consumes the key, so dropping it here
+        // would leave the row listening forever and write no value.
+        components.forEach(component -> component.keyTyped(input));
     }
 
     public void charTyped(CharInput input) {
-        if (isExtended()) {
-            components.forEach(component -> component.charTyped(input));
-        }
+        components.forEach(component -> component.charTyped(input));
     }
 
     public void mouseClicked(Click click) {

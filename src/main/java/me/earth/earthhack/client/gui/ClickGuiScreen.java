@@ -11,6 +11,7 @@ import me.earth.earthhack.client.gui.legacy.LegacyFrame;
 import me.earth.earthhack.client.gui.legacy.LegacyKeybindComponent;
 import me.earth.earthhack.client.gui.legacy.LegacyModuleComponent;
 import me.earth.earthhack.client.gui.legacy.LegacyModulesFrame;
+import me.earth.earthhack.client.gui.legacy.LegacyStringComponent;
 import me.earth.earthhack.impl.managers.Managers;
 import me.earth.earthhack.impl.managers.client.ModuleManager;
 import me.earth.earthhack.impl.modules.Caches;
@@ -281,6 +282,10 @@ public final class ClickGuiScreen extends Screen {
                     && ((LegacyKeybindComponent) component).isBinding()) {
                 return true;
             }
+            if (component instanceof LegacyStringComponent
+                    && ((LegacyStringComponent) component).isListening) {
+                return true;
+            }
             if (component instanceof LegacyModuleComponent
                     && isBinding(((LegacyModuleComponent) component).getComponents())) {
                 return true;
@@ -304,6 +309,8 @@ public final class ClickGuiScreen extends Screen {
         for (LegacyComponent component : components) {
             if (component instanceof LegacyKeybindComponent) {
                 ((LegacyKeybindComponent) component).setBinding(false);
+            } else if (component instanceof LegacyStringComponent) {
+                ((LegacyStringComponent) component).setListening(false);
             } else if (component instanceof LegacyModuleComponent) {
                 ((LegacyModuleComponent) component).resetInputs();
             }

@@ -157,6 +157,9 @@ public class LegacyModulesFrame extends LegacyFrame {
         } else {
             setScrollY((int) (getScrollY() + scrollSpeed));
         }
+        // Hitboxes are derived from scrollY. Without refreshing them here a
+        // click arriving before the next render still hits the old row.
+        updatePositions();
     }
 
     @Override

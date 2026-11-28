@@ -69,9 +69,6 @@ public final class SettingScreen extends Screen {
                 if (component == null) {
                     continue;
                 }
-                if (component instanceof LegacyKeybindComponent) {
-                    ((LegacyKeybindComponent) component).keyWriter(module::key);
-                }
                 components.add(component);
             }
         }
@@ -194,7 +191,8 @@ public final class SettingScreen extends Screen {
             close();
             return false;
         }
-        if (click.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT
+        if ((click.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT
+                || click.button() == GLFW.GLFW_MOUSE_BUTTON_MIDDLE)
                 && LegacyRender2D.mouseWithinBounds(click.x(), click.y(),
                         panelX, panelY + HEADER_HEIGHT, panelWidth,
                         panelHeight - HEADER_HEIGHT)) {

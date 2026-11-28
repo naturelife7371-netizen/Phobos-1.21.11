@@ -20,7 +20,7 @@ public final class LegacyKeybindComponent
                                   float posY, float offsetX, float offsetY,
                                   float width, float height) {
         super(setting.name(), posX, posY, offsetX, offsetY, width, height, setting);
-        this.keyWriter = setting::setKey;
+        this.keyWriter = key -> setting.setValue(Bind.fromKey(key));
     }
 
     @Override
@@ -56,10 +56,9 @@ public final class LegacyKeybindComponent
                 || key == GLFW.GLFW_KEY_BACKSPACE) {
             key = -1;
         }
+        // Module.key(-1) already produces Bind.none(). Writing "none" again
+        // here would bypass Setting observers and leave them out of sync.
         keyWriter.accept(key);
-        if (key < 0) {
-            setting.fromString("none");
-        }
         binding = false;
     }
 
@@ -76,7 +75,9 @@ public final class LegacyKeybindComponent
 
     /** Uses Module.key(code) when supplied, so the assignment is saved on the module. */
     public void keyWriter(IntConsumer writer) {
-        this.keyWriter = writer == null ? setting::setKey : writer;
+        this.keyWriter = writer == null
+                ? key -> setting.setValue(Bind.fromKey(key))
+                : writer;
     }
 
     public BindSetting getBindSetting() { return setting; }

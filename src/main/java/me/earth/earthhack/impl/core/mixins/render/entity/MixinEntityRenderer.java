@@ -220,12 +220,18 @@ public abstract class MixinEntityRenderer
         WorldRenderEvents.END_MAIN.register(context ->
         {
             clearOutputOverrides();
-            int guiScale = client.options.getGuiScale().getValue();
-            client.options.getGuiScale().setValue(1);
+            // The old code forced GameOptions.guiScale to 1 here. In 1.21.11
+            // that setter calls onResolutionChanged(), which deletes and
+            // reinitialises the main framebuffer in the middle of world
+            // rendering. Window.setScaleFactor only changes the coordinate
+            // scale, so WorldRenderEvent still sees scale 1 without destroying
+            // the active render target.
+            int guiScale = client.getWindow().getScaleFactor();
+            client.getWindow().setScaleFactor(1);
             try {
                 Bus.EVENT_BUS.post(new WorldRenderEvent());
             } finally {
-                client.options.getGuiScale().setValue(guiScale);
+                client.getWindow().setScaleFactor(guiScale);
                 clearOutputOverrides();
             }
         });
