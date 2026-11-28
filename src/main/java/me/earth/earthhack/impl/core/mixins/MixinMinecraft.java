@@ -402,8 +402,13 @@ public abstract class MixinMinecraft implements IMinecraft
     public void shutdownMinecraftAppletHook(CallbackInfo info)
     {
         Earthhack.getLogger().info("Shutting down 3arthh4ck.");
-        Bus.EVENT_BUS.post(new ShutDownEvent());
 
+        // ShutDownEvent disables every DisablingModule through mc.execute(),
+        // which runs immediately on 1.21.11's render thread. On 1.12.2 that
+        // work was queued with addScheduledTask() and never ran during
+        // shutdown, so configs captured the still-enabled modules. Save
+        // before posting the event to keep that behaviour: enabled modules
+        // must survive a client restart.
         try
         {
             Managers.CONFIG.saveAll();
@@ -413,6 +418,7 @@ public abstract class MixinMinecraft implements IMinecraft
             e.printStackTrace();
         }
 
+        Bus.EVENT_BUS.post(new ShutDownEvent());
         Managers.THREAD.shutDown();
         isEarthhackRunning = false;
     }

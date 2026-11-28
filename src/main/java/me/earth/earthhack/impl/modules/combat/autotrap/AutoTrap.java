@@ -615,7 +615,7 @@ protected final Setting<Boolean> top               =
         {
             if (entity == null
                     || EntityUtil.isDead(entity)
-                    || !entity.isAlive()
+                    || !entity.intersectionChecked
                     || (entity instanceof PlayerEntity
                     && !BlockUtil.isBlocking(pos,
                     (PlayerEntity) entity,

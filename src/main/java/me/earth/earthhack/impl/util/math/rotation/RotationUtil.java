@@ -56,7 +56,15 @@ public class RotationUtil implements Globals
                                        BlockView world,
                                        BlockState state)
     {
-        Box bb = state.getOutlineShape(world, pos).getBoundingBox();
+        // 1.21 can report an EMPTY outline shape for air, removed blocks and
+        // blocks that only exist in BlockStateHelper. vanilla 1.8 returned the
+        // full cube bounds for those states. Calling getBoundingBox() on an
+        // empty shape throws "No bounds for empty shape", which crashed
+        // Surround while it was placing into a position not yet confirmed by
+        // the server.
+        var shape = state.getOutlineShape(world, pos);
+        Box bb = shape.isEmpty() ? new Box(0.0, 0.0, 0.0, 1.0, 1.0, 1.0)
+                                 : shape.getBoundingBox();
 
         double x = pos.getX() + (bb.minX + bb.maxX) / 2.0;
         double y = pos.getY() + (bb.minY + bb.maxY) / 2.0;

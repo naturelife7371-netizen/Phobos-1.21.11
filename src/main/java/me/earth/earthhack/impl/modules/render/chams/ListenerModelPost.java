@@ -17,13 +17,15 @@ final class ListenerModelPost extends ModuleListener<Chams, ModelRenderEvent.Pos
     public void invoke(ModelRenderEvent.Post event) {
         if (!ESP.isRendering && module.mode.getValue() == ChamsMode.JelloTop
                 && module.isValid(event.getEntity())) {
-            ModelRenderBridge.render(event.getModel(),
-                    module.getVisibleColor(event.getEntity()).getRGB(),
-                    module.texture.getValue(), true);
             event.setCancelled(true);
+            if (module.xqz.getValue()) {
+                ModelRenderBridge.render(event.getModel(),
+                        module.getWallsColor(event.getEntity()).getRGB(),
+                        module.texture.getValue(), true, true);
+            }
             ModelRenderBridge.render(event.getModel(),
                     module.getVisibleColor(event.getEntity()).getRGB(),
-                    module.texture.getValue(), false);
+                    module.texture.getValue(), false, false);
         }
 
         if (!ESP.isRendering

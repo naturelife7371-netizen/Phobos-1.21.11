@@ -323,7 +323,7 @@ public class Speedmine extends Module
     public void abortCurrentPos()
     {
         AUTO_MINE.computeIfPresent(a -> a.addToBlackList(pos));
-        mc.player.networkHandler.sendPacket(new PlayerActionC2SPacket(
+        mc.player.networkHandler.sendPacket(PacketUtil.actionPacket(
                                 PlayerActionC2SPacket.Action.ABORT_DESTROY_BLOCK,
                                 pos,
                                 facing));
@@ -409,13 +409,10 @@ public class Speedmine extends Module
                                       boolean toAir,
                                       boolean withRotations)
     {
-        PlayerActionC2SPacket stop  =
-                new PlayerActionC2SPacket(
-                        PlayerActionC2SPacket
-                            .Action
-                            .STOP_DESTROY_BLOCK,
-                        pos,
-                        facing);
+        PlayerActionC2SPacket stop = PacketUtil.actionPacket(
+                PlayerActionC2SPacket.Action.STOP_DESTROY_BLOCK,
+                pos,
+                facing);
 
         if (toAir)
         {
@@ -510,12 +507,12 @@ public class Speedmine extends Module
         {
             if (mode.getValue() == MineMode.Instant)
             {
-                mc.player.networkHandler.sendPacket(new PlayerActionC2SPacket(
+                mc.player.networkHandler.sendPacket(PacketUtil.actionPacket(
                             PlayerActionC2SPacket.Action.STOP_DESTROY_BLOCK, pos, facing));
                 sendStopDestroy(pos, facing, false);
                 if (mode.getValue() == MineMode.Instant)
                 {
-                    mc.player.networkHandler.sendPacket(new PlayerActionC2SPacket(
+                    mc.player.networkHandler.sendPacket(PacketUtil.actionPacket(
                             PlayerActionC2SPacket.Action.ABORT_DESTROY_BLOCK, pos, facing));
                 }
             }
@@ -537,8 +534,7 @@ public class Speedmine extends Module
                     cooldownBypass.getValue().switchTo(breakSlot);
                 }
 
-                PlayerActionC2SPacket packet =
-                    new PlayerActionC2SPacket(
+                PlayerActionC2SPacket packet = PacketUtil.actionPacket(
                         PlayerActionC2SPacket.Action.STOP_DESTROY_BLOCK,
                         pos,
                         facing);

@@ -59,6 +59,8 @@ public class Speed extends Module
             register(new NumberSetting<>("LagTime", 500, 0, 1000));
     protected final Setting<Double> cap =
             register(new NumberSetting<>("Cap", 10.0, 0.0, 10.0));
+    protected final Setting<Double> grimFactor =
+            register(new NumberSetting<>("Grim-Factor", 1.02, 1.0, 1.15));
     protected final Setting<Boolean> scaleCap      =
             register(new BooleanSetting("ScaleCap", false));
     protected final Setting<Boolean> slow =

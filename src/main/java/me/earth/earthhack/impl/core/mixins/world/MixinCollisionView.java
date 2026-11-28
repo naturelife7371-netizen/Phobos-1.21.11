@@ -47,7 +47,7 @@ public interface MixinCollisionView
             {
                 if (!entity.isRemoved()
                         && !(entity instanceof FallingBlockEntity)
-                        && entity.canAvoidTraps()
+                        && entity.intersectionChecked
                         && entity != entityIn
                         && (entityIn == null
                         || !entity.isConnectedThroughVehicle(entityIn)))

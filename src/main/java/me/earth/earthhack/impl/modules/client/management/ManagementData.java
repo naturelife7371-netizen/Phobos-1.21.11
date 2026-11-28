@@ -19,6 +19,8 @@ final class ManagementData extends DefaultData<Management>
                 " of 0 means that time is running normally.");
         this.register(module.pooledScreenShots,
                 "Removes the Lag from Screenshots.");
+        this.register(module.newPlace, "Uses the absolute hit coordinates " +
+                "required by 1.19+ block placement packets.");
         this.register(management.soundRemove, "Allows you to disable" +
                 " SoundRemove in the entire client." +
                 " If its off it overrides all SoundRemove" +

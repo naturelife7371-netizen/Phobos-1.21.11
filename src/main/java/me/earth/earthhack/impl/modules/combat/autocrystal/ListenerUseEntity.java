@@ -20,9 +20,8 @@ final class ListenerUseEntity
     @Override
     public void invoke(PacketEvent.Post<PlayerInteractEntityC2SPacket> event)
     {
-        Entity entity = mc.world.getEntityById(
-            ((ICPacketUseEntity) event.getPacket()).getEntityID());
-        if (entity == null)
+        Entity entity = ((ICPacketUseEntity) event.getPacket()).getAttackedEntity();
+        if (mc.world == null || entity == null)
         {
             return;
         }

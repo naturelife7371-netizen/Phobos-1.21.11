@@ -101,7 +101,10 @@ public class RayTraceFactory implements Globals
                                double res)
     {
         Vec3d start = PositionUtil.getEyePos(from);
-        Box bb = state.getOutlineShape(access, on).getBoundingBox();
+        var shape = state.getOutlineShape(access, on);
+        Box bb = shape.isEmpty()
+                ? new Box(0.0, 0.0, 0.0, 1.0, 1.0, 1.0)
+                : shape.getBoundingBox();
         if (res >= 1.0)
         {
             float[] r = rots(on, facing, from, access, state);

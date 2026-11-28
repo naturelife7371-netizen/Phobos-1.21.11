@@ -58,7 +58,7 @@ final class ListenerMotion
             {
                 PacketUtil.doRotation(rotations[0], rotations[1], mc.player.isOnGround());
             }
-            NetworkUtil.send(new PlayerInteractBlockC2SPacket(Hand.MAIN_HAND, AutoRegear.getBlockHitResult(craftingPos, ray), 0));
+            NetworkUtil.send(PacketUtil.placePacket(Hand.MAIN_HAND, AutoRegear.getBlockHitResult(craftingPos, ray)));
             return;
         }
 
@@ -109,7 +109,7 @@ final class ListenerMotion
                 {
                     PacketUtil.doRotation(rotations[0], rotations[1], mc.player.isOnGround());
                 }
-                NetworkUtil.send(new PlayerInteractBlockC2SPacket(Hand.MAIN_HAND, AutoRegear.getBlockHitResult(craftingPos, ray), 0));
+                NetworkUtil.send(PacketUtil.placePacket(Hand.MAIN_HAND, AutoRegear.getBlockHitResult(craftingPos, ray)));
                 return;
             }
 
@@ -165,7 +165,7 @@ final class ListenerMotion
             {
                 PacketUtil.doRotation(rotations[0], rotations[1], mc.player.isOnGround());
             }
-            NetworkUtil.send(new PlayerInteractBlockC2SPacket(Hand.MAIN_HAND, AutoRegear.getBlockHitResult(craftingPos, ray), 0));
+            NetworkUtil.send(PacketUtil.placePacket(Hand.MAIN_HAND, AutoRegear.getBlockHitResult(craftingPos, ray)));
             module.shouldRegear = false;
         }
     }

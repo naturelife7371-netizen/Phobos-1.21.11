@@ -39,7 +39,7 @@ public class Confirmer extends SubscriberImpl
         {
             PlaySoundS2CPacket p = e.getPacket();
             if (p.getCategory() == SoundCategory.BLOCKS
-                && p.getSound() == SoundEvents.ENTITY_GENERIC_EXPLODE)
+                && p.getSound().value() == SoundEvents.ENTITY_GENERIC_EXPLODE.value())
             {
                 confirmBreak(p.getX(), p.getY(), p.getZ());
             }

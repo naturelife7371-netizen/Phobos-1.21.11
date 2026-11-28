@@ -61,6 +61,11 @@ public class Management extends Module
             register(new EnumSetting<>("Manual-CD-Bypass",
                                         CooldownBypass.None));
 
+    // Original setting that was lost in the 1.21 port. Modern block placement
+    // packets carry absolute hit coordinates, so this stays enabled by default.
+    protected final Setting<Boolean> newPlace =
+            register(new BooleanSetting("1.19-Place", false));
+
     protected GameProfile lastProfile;
     protected ClientPlayerEntity player;
 

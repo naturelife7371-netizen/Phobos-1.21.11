@@ -27,8 +27,8 @@ final class ListenerModel extends ModuleListener<ESP, ModelRenderEvent.Pre>
         float width = module.lineWidth.getValue();
         Color color = module.getEntityColor(event.getEntity());
 
-        module.renderOne(width);
         try {
+            module.renderOne(width);
             ModelRenderBridge.wireframe(event.getModel(), color.getRGB(),
                     width, true);
             module.renderTwo();

@@ -28,7 +28,7 @@ public class PathFinder implements Globals
         (b,d,e) ->
         {
             if (e == null
-                || !e.canAvoidTraps()
+                || !e.intersectionChecked
                 || EntityUtil.isDead(e)
                 || !PositionUtil.intersects(e.getBoundingBox(), b))
             {

@@ -13,15 +13,17 @@ import me.earth.earthhack.impl.util.minecraft.InventoryUtil;
 import me.earth.earthhack.impl.util.minecraft.Swing;
 import me.earth.earthhack.impl.util.minecraft.blocks.BlockUtil;
 import me.earth.earthhack.impl.util.minecraft.entity.EntityUtil;
+import me.earth.earthhack.impl.util.network.PacketUtil;
 import me.earth.earthhack.impl.util.thread.ThreadUtil;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.decoration.EndCrystalEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Items;
-import net.minecraft.network.packet.c2s.play.PlayerInteractBlockC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.hit.BlockHitResult;
 
 import java.util.concurrent.ScheduledExecutorService;
@@ -80,20 +82,43 @@ public class ServerTimeHelper extends SubscriberImpl implements Globals
                        int sleep)
     {
         SwingTime time = placeSwing.getValue();
-        THREAD.schedule(() -> {
+        THREAD.schedule(() -> mc.execute(() -> {
+            if (mc.world == null || mc.player == null || mc.player.networkHandler == null)
+            {
+                return;
+            }
+
             if (InventoryUtil.isHolding(Items.END_CRYSTAL))
             {
                 Hand hand = InventoryUtil.getHand(Items.END_CRYSTAL);
                 BlockHitResult ray = RotationUtil.rayTraceTo(pos, mc.world);
-                float[] f = RayTraceUtil.hitVecToPlaceVec(pos, ray.getPos());
+                if (ray == null)
+                {
+                    return;
+                }
+
+                boolean valid = ray.getType() == net.minecraft.util.hit.HitResult.Type.BLOCK
+                        && pos.equals(ray.getBlockPos());
+                Vec3d hitVec = valid
+                        ? ray.getPos()
+                        : new Vec3d(pos.getX() + 0.5,
+                                    pos.getY() + 1.0,
+                                    pos.getZ() + 0.5);
+                Direction side = valid ? ray.getSide() : Direction.UP;
+                float[] f = RayTraceUtil.hitVecToPlaceVec(pos, hitVec);
                 if (time == SwingTime.Pre)
                 {
                     Swing.Packet.swing(hand);
                     Swing.Client.swing(hand);
                 }
                 mc.player.networkHandler.sendPacket(
-                        new PlayerInteractBlockC2SPacket(
-                                hand, new net.minecraft.util.hit.BlockHitResult(new net.minecraft.util.math.Vec3d(pos.getX() + f[0], pos.getY() + f[1], pos.getZ() + f[2]), ray.getSide(), pos, false), 0));
+                        PacketUtil.placePacket(hand,
+                                new net.minecraft.util.hit.BlockHitResult(
+                                        new net.minecraft.util.math.Vec3d(
+                                                pos.getX() + f[0],
+                                                pos.getY() + f[1],
+                                                pos.getZ() + f[2]),
+                                        side, pos, false)));
                 module.sequentialHelper.setExpecting(pos);
 
                 if (time == SwingTime.Post)
@@ -102,7 +127,7 @@ public class ServerTimeHelper extends SubscriberImpl implements Globals
                     Swing.Client.swing(hand);
                 }
             }
-        }, sleep, TimeUnit.MILLISECONDS);
+        }), sleep, TimeUnit.MILLISECONDS);
     }
 
 

@@ -84,17 +84,36 @@ public class InventoryUtil implements Globals
 
     /**
      * Yet Another Cooldown Bypass... best one yet by far.
-     * The Forge original used the MC|PickItem plugin channel, which does
-     * not exist in 1.21.11; select the slot and sync it instead.
+     * The Forge original used the MC|PickItem plugin channel, which was
+     * removed in modern Minecraft. Emulate it with a legal SWAP click: the
+     * requested hotbar item moves into the hand while the client-side
+     * selected slot stays unchanged, so no UpdateSelectedSlotC2SPacket is
+     * produced for ListenerSwitch to cancel. Calling this again with the
+     * original slot swaps the items back, matching CooldownBypass.switchBack.
      * @param slot hotbar slot to switch to.
      */
     public static void bypassSwitch(int slot)
     {
-        if (slot >= 0)
+        if (slot < 0 || slot > 8)
         {
-            mc.player.getInventory().setSelectedSlot(slot);
-            syncItem();
+            return;
         }
+
+        Locks.acquire(Locks.WINDOW_CLICK_LOCK, () ->
+        {
+            int current = mc.player.getInventory().getSelectedSlot();
+            if (current == slot)
+            {
+                return;
+            }
+
+            mc.interactionManager.clickSlot(
+                0,
+                hotbarToInventory(slot),
+                current,
+                SlotActionType.SWAP,
+                mc.player);
+        });
     }
 
     /**

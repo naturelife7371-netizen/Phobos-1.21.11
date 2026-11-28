@@ -27,7 +27,6 @@ import net.minecraft.scoreboard.Team;
 import net.minecraft.util.math.Vec3d;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
-import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
@@ -46,19 +45,36 @@ public abstract class MixinNetHandlerPlayClient implements INetHandlerPlayClient
     @Shadow
     private GameProfile profile;
 
-    @Unique
-    private boolean doneLoadingTerrain;
+    @Shadow
+    public abstract boolean isLoaded();
+
+    @Shadow
+    private void setPlayerLoaded() { }
+
+    @Shadow
+    private void setLoaded(boolean loaded) { }
 
     @Override
     public boolean isDoneLoadingTerrain()
     {
-        return doneLoadingTerrain;
+        return this.isLoaded();
     }
 
     @Override
     public void setDoneLoadingTerrain(boolean loaded)
     {
-        this.doneLoadingTerrain = loaded;
+        if (loaded)
+        {
+            // Vanilla's path also sends PlayerLoadedC2SPacket, which the
+            // server requires before processing gameplay packets.
+            this.setPlayerLoaded();
+        }
+        else
+        {
+            // Allow the notification to be sent again after a world unload
+            // or PingBypass rejoin.
+            this.setLoaded(false);
+        }
     }
 
     @Override

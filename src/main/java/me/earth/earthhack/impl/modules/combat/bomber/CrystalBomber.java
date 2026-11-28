@@ -422,7 +422,7 @@ public class CrystalBomber extends Module {
         Direction facing = (result == null
                 || result.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK
                 || result.getSide() == null) ? Direction.UP : result.getSide();
-        mc.player.networkHandler.sendPacket(new PlayerInteractBlockC2SPacket(hand, new net.minecraft.util.hit.BlockHitResult(new net.minecraft.util.math.Vec3d(pos.getX() + 0, pos.getY() + 0, pos.getZ() + 0), facing, pos, false), 0));
+        mc.player.networkHandler.sendPacket(PacketUtil.placePacket(hand, new net.minecraft.util.hit.BlockHitResult(new net.minecraft.util.math.Vec3d(pos.getX() + 0, pos.getY() + 0, pos.getZ() + 0), facing, pos, false)));
         if (swing) {
             mc.player.networkHandler.sendPacket(new HandSwingC2SPacket(exactHand ? hand : Hand.MAIN_HAND));
         }

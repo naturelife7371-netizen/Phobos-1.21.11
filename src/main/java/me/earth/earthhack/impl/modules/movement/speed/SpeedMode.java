@@ -507,6 +507,39 @@ public enum SpeedMode implements Globals
             }
         }
     },
+    Grim
+    {
+        @Override
+        public void move(MoveEvent event, Speed module)
+        {
+            // Conservative ground-only speed: no timer, no packets, no Y
+            // mutation and no accumulated boost. The target is derived from
+            // vanilla movement speed (including potion effects) and can only
+            // be raised by the small Grim-Factor setting.
+            if (!MovementUtil.isMoving())
+            {
+                return;
+            }
+            if (mc.player.isGliding())
+            {
+                return;
+            }
+            if (module.LONG_JUMP.isEnabled())
+            {
+                return;
+            }
+            if (!mc.player.isOnGround())
+            {
+                return;
+            }
+
+            double vanilla = MovementUtil.getSpeed(module.slow.getValue());
+            double target = Math.min(
+                    vanilla * module.grimFactor.getValue(),
+                    module.getCap());
+            MovementUtil.strafe(event, target);
+        }
+    },
     None {
         @Override
         public void move(MoveEvent event, Speed module) {

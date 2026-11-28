@@ -24,6 +24,8 @@ final class ListenerPostPlace extends ModuleListener<AutoCrystal,
             && module.breakTimer.passed(module.breakDelay.getValue())
             && !(module.stopWhenEating.getValue() && module.isEating())
             && !(module.stopWhenMining.getValue() && module.isMining())
+            && mc.world != null
+            && mc.player != null
             && mc.player
                  .getStackInHand(event.getPacket().getHand())
                  .getItem() == Items.END_CRYSTAL

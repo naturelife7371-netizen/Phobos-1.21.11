@@ -29,71 +29,77 @@ final class ListenerRender extends ModuleListener<ESP, Render3DEvent>
     @Override
     public void invoke(Render3DEvent event)
     {
-        if (module.phase.getValue()) {
-            if (mc.world == null || mc.player == null) {
+        if (mc.world == null || mc.player == null)
+        {
+            if (module.phase.getValue())
+            {
                 module.phasing.clear();
-            } else {
-                for (PlayerEntity player : module.phasing) {
-                    if (player == null || player.isRemoved()) {
-                        continue;
-                    }
-                    // TODO: make the esp look nicer
-                    bb.setBB(
-                        Interpolation.interpolateLastTickPos(
-                            player.getX(), player.lastX)
-                            - 0.1
-                            - Interpolation.getRenderPosX(),
-                        Interpolation.interpolateLastTickPos(
-                            player.getY(), player.lastY)
-                            - Interpolation.getRenderPosY(),
-                        Interpolation.interpolateLastTickPos(
-                            player.getZ(), player.lastZ)
-                            - 0.1
-                            - Interpolation.getRenderPosZ(),
-                        Interpolation.interpolateLastTickPos(
-                            player.getX(), player.lastX)
-                            + 0.1
-                            - Interpolation.getRenderPosX(),
-                        Interpolation.interpolateLastTickPos(
-                            player.getY(), player.lastY)
-                            - Interpolation.getRenderPosY(),
-                        Interpolation.interpolateLastTickPos(
-                            player.getZ(), player.lastZ)
-                            + 0.1
-                            - Interpolation.getRenderPosZ()
-                    );
+            }
+            return;
+        }
 
-                    BBRender.renderBox(bb, Color.RED, Color.RED, 1.5f);
+        // One frustum per frame for every ESP part. Building it per entity and
+        // repeatedly rewriting client options were the main frame-time spikes.
+        Entity renderEntity = RenderUtil.getEntity();
+        Frustum frustum = renderEntity == null
+                ? null : Interpolation.createFrustum(renderEntity);
+
+        if (module.phase.getValue()) {
+            for (PlayerEntity player : module.phasing) {
+                if (player == null || player.isRemoved()) {
+                    continue;
                 }
+
+                double x = Interpolation.interpolateLastTickPos(
+                        player.getX(), player.lastX)
+                        - Interpolation.getRenderPosX();
+                double y = Interpolation.interpolateLastTickPos(
+                        player.getY(), player.lastY)
+                        - Interpolation.getRenderPosY();
+                double z = Interpolation.interpolateLastTickPos(
+                        player.getZ(), player.lastZ)
+                        - Interpolation.getRenderPosZ();
+
+                bb.setBB(x - 0.1, y, z - 0.1, x + 0.1, y, z + 0.1);
+                if (frustum != null && !frustum.isVisible(bb)) {
+                    continue;
+                }
+
+                BBRender.renderBox(bb, Color.RED, Color.RED, 1.5f);
             }
         }
 
         if (module.mode.getValue() == EspMode.Outline
             && module.storage.getValue()) {
-            module.drawTileEntities();
+            module.drawTileEntities(frustum);
         }
 
         if (module.items.getValue()) {
-            if (mc.world == null || mc.player == null) {
+            if (frustum == null) {
                 return;
             }
+
             final GraphicsMode graphics = mc.options.getPreset().getValue();
             final double gammaSetting = mc.options.getGamma().getValue();
+            final boolean changeGraphics = graphics != GraphicsMode.FAST;
+            final boolean changeGamma = gammaSetting != 1.0D;
             try {
-                mc.options.getPreset().setValue(GraphicsMode.FAST);
+                if (changeGraphics) {
+                    mc.options.getPreset().setValue(GraphicsMode.FAST);
+                }
                 ESP.isRendering = true;
                 // 1.21.11 options clamp gamma to 0..1; the original 1.8 value
                 // 100.0 is rejected by the option parser on every render tick.
-                mc.options.getGamma().setValue(1.0D);
-                Entity renderEntity = RenderUtil.getEntity();
-                Frustum frustum = Interpolation.createFrustum(renderEntity);
+                if (changeGamma) {
+                    mc.options.getGamma().setValue(1.0D);
+                }
                 for (Entity entity : mc.world.getEntities()) {
                     if (!(entity instanceof ItemEntity) || entity.isRemoved()) {
                         continue;
                     }
 
-                    Box bb = entity.getBoundingBox();
-                    if (!frustum.isVisible(bb)) {
+                    Box itemBox = entity.getBoundingBox();
+                    if (!frustum.isVisible(itemBox)) {
                         continue;
                     }
                     Vec3d i = Interpolation.interpolateEntity(entity);
@@ -107,8 +113,12 @@ final class ListenerRender extends ModuleListener<ESP, Render3DEvent>
                 }
             } finally {
                 ESP.isRendering = false;
-                mc.options.getGamma().setValue(gammaSetting);
-                mc.options.getPreset().setValue(graphics);
+                if (changeGamma) {
+                    mc.options.getGamma().setValue(gammaSetting);
+                }
+                if (changeGraphics) {
+                    mc.options.getPreset().setValue(graphics);
+                }
             }
         }
     }

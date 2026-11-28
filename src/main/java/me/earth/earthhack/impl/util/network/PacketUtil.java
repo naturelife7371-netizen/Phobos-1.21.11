@@ -3,9 +3,11 @@ package me.earth.earthhack.impl.util.network;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
 import me.earth.earthhack.api.util.interfaces.Globals;
 import me.earth.earthhack.impl.core.ducks.network.INetHandlerPlayClient;
+import me.earth.earthhack.impl.core.mixins.world.IClientWorldPendingUpdates;
 import me.earth.earthhack.impl.managers.Managers;
 import me.earth.earthhack.impl.util.minecraft.InventoryUtil;
 import me.earth.earthhack.pingbypass.PingBypass;
+import net.minecraft.client.network.PendingUpdateManager;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityPosition;
 import net.minecraft.item.ItemStack;
@@ -196,18 +198,37 @@ public class PacketUtil implements Globals
         mc.execute(PacketUtil::loadTerrain);
     }
 
+    /**
+     * Builds a digging packet with the sequence required by 1.19+ servers.
+     * Vanilla only sequences START/STOP; ABORT and the other actions use the
+     * default sequence, so that behaviour is preserved here as well.
+     */
+    public static PlayerActionC2SPacket actionPacket(
+            PlayerActionC2SPacket.Action action,
+            BlockPos pos,
+            Direction facing)
+    {
+        if (action == PlayerActionC2SPacket.Action.START_DESTROY_BLOCK
+                || action == PlayerActionC2SPacket.Action.STOP_DESTROY_BLOCK)
+        {
+            return new PlayerActionC2SPacket(action, pos, facing, nextSequence());
+        }
+
+        return new PlayerActionC2SPacket(action, pos, facing);
+    }
+
     public static void startDigging(BlockPos pos, Direction facing)
     {
-        NetworkUtil.send(new PlayerActionC2SPacket(
+        NetworkUtil.send(actionPacket(
                 PlayerActionC2SPacket.Action.START_DESTROY_BLOCK,
-                pos, facing, 0));
+                pos, facing));
     }
 
     public static void stopDigging(BlockPos pos, Direction facing)
     {
-        NetworkUtil.send(new PlayerActionC2SPacket(
+        NetworkUtil.send(actionPacket(
                 PlayerActionC2SPacket.Action.STOP_DESTROY_BLOCK,
-                pos, facing, 0));
+                pos, facing));
     }
 
     public static void loadTerrain()
@@ -293,6 +314,38 @@ public class PacketUtil implements Globals
         place(on, facing, InventoryUtil.getHand(slot), x, y, z);
     }
 
+    /**
+     * Returns the next vanilla interaction sequence. Since 1.19 every
+     * block-interaction packet carries one; reusing 0 makes strict servers
+     * treat custom placements as duplicate/stale interactions.
+     */
+    public static int nextSequence()
+    {
+        if (!(mc.world instanceof IClientWorldPendingUpdates accessor))
+        {
+            return 0;
+        }
+
+        PendingUpdateManager manager = accessor.getPendingUpdateManager();
+        synchronized (manager)
+        {
+            try
+            {
+                return manager.incrementSequence().getSequence();
+            }
+            finally
+            {
+                manager.close();
+            }
+        }
+    }
+
+    public static PlayerInteractBlockC2SPacket placePacket(Hand hand,
+                                                           BlockHitResult hit)
+    {
+        return new PlayerInteractBlockC2SPacket(hand, hit, nextSequence());
+    }
+
     public static void place(BlockPos on,
                              Direction facing,
                              Hand hand,
@@ -301,8 +354,8 @@ public class PacketUtil implements Globals
                              float z)
     {
         Vec3d hit = new Vec3d(on.getX() + x, on.getY() + y, on.getZ() + z);
-        NetworkUtil.send(new PlayerInteractBlockC2SPacket(hand,
-                new BlockHitResult(hit, facing, on, false), 0));
+        NetworkUtil.send(placePacket(hand,
+                new BlockHitResult(hit, facing, on, false)));
     }
 
     public static void teleport(int id)

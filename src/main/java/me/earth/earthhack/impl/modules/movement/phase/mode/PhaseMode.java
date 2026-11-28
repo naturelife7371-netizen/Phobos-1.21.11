@@ -9,5 +9,6 @@ public enum PhaseMode
     Skip,
     NoClip,
     Constantiam,
-    ConstantiamNew
+    ConstantiamNew,
+    Pearl
 }

@@ -64,7 +64,7 @@ public class SetDeadManager extends SubscriberImpl implements Globals
             {
                 PlaySoundS2CPacket p = event.getPacket();
                 if (p.getCategory() == SoundCategory.BLOCKS
-                        && p.getSound() == SoundEvents.ENTITY_GENERIC_EXPLODE
+                        && p.getSound().value() == SoundEvents.ENTITY_GENERIC_EXPLODE.value()
                         && shouldRemove())
                 {
                     Vec3d pos = new Vec3d(p.getX(), p.getY(), p.getZ());

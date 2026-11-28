@@ -29,6 +29,7 @@ import me.earth.earthhack.impl.util.math.raytrace.RayTracer;
 import me.earth.earthhack.impl.util.minecraft.InventoryUtil;
 import me.earth.earthhack.impl.util.math.rotation.RotationUtil;
 import me.earth.earthhack.impl.util.misc.MutableWrapper;
+import me.earth.earthhack.impl.util.render.RenderAdapter;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
@@ -204,7 +205,19 @@ public abstract class MixinEntityRenderer
         // Old renderWorldPass: after clear, and the renderEntities RETURN post.
         WorldRenderEvents.AFTER_ENTITIES.register(context ->
         {
-            Bus.EVENT_BUS.post(new Render3DEvent(context));
+            // Render3DEvent listeners are ordered by priority, and several
+            // legacy modules (ESP, Tracers, FrameBufferManager) run at
+            // Integer.MIN_VALUE. The render context must stay bound until the
+            // last listener has returned; unbinding at a low bus priority
+            // made those listeners dereference a null MatrixStack.
+            try
+            {
+                Bus.EVENT_BUS.post(new Render3DEvent(context));
+            }
+            finally
+            {
+                RenderAdapter.unbindWorld();
+            }
             Bus.EVENT_BUS.post(new RenderEntitiesEvent());
         });
 

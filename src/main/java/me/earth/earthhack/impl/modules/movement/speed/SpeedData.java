@@ -14,6 +14,8 @@ final class SpeedData extends DefaultData<Speed>
                 " specified by the Speed setting.");
         register(module.inWater, "Move quickly while in water.");
         register(module.speedSet, "Speed for Mode-Vanilla.");
+        register(module.grimFactor, "Small multiplier for Mode-Grim. " +
+                "Grim stays close to vanilla ground speed.");
     }
 
     @Override

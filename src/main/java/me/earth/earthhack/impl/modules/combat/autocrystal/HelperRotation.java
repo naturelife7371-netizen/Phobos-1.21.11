@@ -35,7 +35,6 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.decoration.EndCrystalEntity;
 import net.minecraft.block.Blocks;
 import net.minecraft.item.Items;
-import net.minecraft.network.packet.c2s.play.PlayerInteractBlockC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.Hand;
@@ -304,14 +303,16 @@ public class HelperRotation implements Globals
                 }
 
                 ray = new BlockHitResult(
-                        new Vec3d(0.5, 1.0, 0.5), Direction.UP, net.minecraft.util.math.BlockPos.ofFloored(new Vec3d(0.5, 1.0, 0.5)), false);
+                        new Vec3d(pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5),
+                        Direction.UP, pos, false);
             }
             else if (module.fallbackTrace.getValue()
                 && mc.world.getBlockState(ray.getBlockPos().offset(ray.getSide()))
                            .isSolid())
             {
                 ray = new BlockHitResult(
-                        new Vec3d(0.5, 1.0, 0.5), Direction.UP, net.minecraft.util.math.BlockPos.ofFloored(new Vec3d(0.5, 1.0, 0.5)), false);
+                        new Vec3d(pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5),
+                        Direction.UP, pos, false);
             }
 
             module.switching = false;
@@ -346,8 +347,12 @@ public class HelperRotation implements Globals
                 }
 
                 mc.player.networkHandler.sendPacket(
-                    new PlayerInteractBlockC2SPacket(
-                        finalHand, new net.minecraft.util.hit.BlockHitResult(new net.minecraft.util.math.Vec3d(pos.getX() + f[0], pos.getY() + f[1], pos.getZ() + f[2]), finalRay.getSide(), pos, false), 0));
+                    PacketUtil.placePacket(finalHand,
+                        new net.minecraft.util.hit.BlockHitResult(
+                            new net.minecraft.util.math.Vec3d(pos.getX() + f[0],
+                                                             pos.getY() + f[1],
+                                                             pos.getZ() + f[2]),
+                            finalRay.getSide(), pos, false)));
                 module.sequentialHelper.setExpecting(pos);
 
                 if (finalNoGodded)
@@ -504,10 +509,13 @@ public class HelperRotation implements Globals
                             ray.getPos(), ray.getResult().getPos());
 
                     mc.player.networkHandler.sendPacket(
-                            new PlayerInteractBlockC2SPacket(
-                                    hand,
-                                     new net.minecraft.util.hit.BlockHitResult(new net.minecraft.util.math.Vec3d(ray.getPos().getX() + f[0], ray.getPos().getY() + f[1], ray.getPos().getZ() + f[2]), ray.getFacing(), ray.getPos(), false),
-                                     0));
+                            PacketUtil.placePacket(hand,
+                                new net.minecraft.util.hit.BlockHitResult(
+                                    new net.minecraft.util.math.Vec3d(
+                                        ray.getPos().getX() + f[0],
+                                        ray.getPos().getY() + f[1],
+                                        ray.getPos().getZ() + f[2]),
+                                    ray.getFacing(), ray.getPos(), false)));
 
                     if (module.setState.getValue() && preSlot == -1)
                     {

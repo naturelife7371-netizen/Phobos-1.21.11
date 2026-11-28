@@ -250,7 +250,7 @@ public abstract class ObbyModule extends BlockPlacingModule
                         mc.world.getOtherEntities(null, new Box(pos)))
                 {
                     if (!EntityUtil.isDead(entity)
-                            && entity.canAvoidTraps()
+                            && entity.intersectionChecked
                             && (RotationUtil.getRotationPlayer()
                             .equals(mc.player)
                             || !mc.player.equals(entity)))
@@ -301,7 +301,7 @@ public abstract class ObbyModule extends BlockPlacingModule
         {
             if (entity == null
                     || EntityUtil.isDead(entity)
-                    || !entity.canAvoidTraps()
+                    || !entity.intersectionChecked
                     || (entity instanceof PlayerEntity
                         && !BlockUtil.isBlocking(pos,
                                                  (PlayerEntity) entity,
@@ -412,12 +412,13 @@ public abstract class ObbyModule extends BlockPlacingModule
                         {
                             dumbHelpingRay = helpingRay;
                             setState(helpingPos);
+                            BlockState placedState = HELPER.getBlockState(helpingPos);
                             dumbRay =
                                 RayTraceFactory.rayTrace(entity,
                                                          helpingPos,
                                                          facing.getOpposite(),
                                                          HELPER,
-                                                         state,
+                                                         placedState,
                                                          -1.0);
                             if (!dumbRay.getPos()
                                         .offset(dumbRay.getFacing())
@@ -434,11 +435,12 @@ public abstract class ObbyModule extends BlockPlacingModule
                     }
 
                     setState(helpingPos);
+                    BlockState placedState = HELPER.getBlockState(helpingPos);
                     ray = RayTraceFactory.rayTrace(entity,
                                                    helpingPos,
                                                    facing.getOpposite(),
                                                    HELPER,
-                                                   state,
+                                                   placedState,
                                                    -1.0);
                     if (ray == null
                         || !ray.getPos().offset(ray.getFacing()).equals(pos))
@@ -658,7 +660,7 @@ public abstract class ObbyModule extends BlockPlacingModule
                  .anyMatch(e ->
                      e != null
                          && !EntityUtil.isDead(e)
-                         && e.canAvoidTraps()
+                         && e.intersectionChecked
                          && !(e instanceof EndCrystalEntity
                                  && attack.getValue()));
     }

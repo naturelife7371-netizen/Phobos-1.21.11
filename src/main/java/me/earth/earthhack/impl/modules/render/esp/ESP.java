@@ -24,6 +24,7 @@ import net.minecraft.block.entity.EnderChestBlockEntity;
 import net.minecraft.block.entity.ShulkerBoxBlockEntity;
 import net.minecraft.block.entity.TrappedChestBlockEntity;
 import net.minecraft.block.enums.ChestType;
+import net.minecraft.client.render.Frustum;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.decoration.EndCrystalEntity;
@@ -37,6 +38,21 @@ import java.util.ArrayList;
 
 //TODO: Cleanup!
 public class ESP extends Module {
+    // Reused every frame instead of allocating a new Color for every entity
+    // and storage block. java.awt.Color is immutable, so this is safe.
+    private static final Color STORAGE_TRAPPED_INSIDE = new Color(250, 54, 0, 60);
+    private static final Color STORAGE_CHEST_INSIDE = new Color(234, 183, 88, 60);
+    private static final Color STORAGE_ENDER_INSIDE = new Color(174, 0, 255, 60);
+    private static final Color STORAGE_SHULKER_INSIDE = new Color(81, 140, 255, 60);
+    private static final Color STORAGE_TRAPPED_OUTLINE = new Color(250, 54, 0, 255);
+    private static final Color STORAGE_CHEST_OUTLINE = new Color(234, 183, 88, 255);
+    private static final Color STORAGE_ENDER_OUTLINE = new Color(174, 0, 255, 255);
+    private static final Color ITEM_COLOR = new Color(255, 255, 255, 255);
+    private static final Color VEHICLE_COLOR = new Color(200, 100, 0, 255);
+    private static final Color ANIMAL_COLOR = new Color(0, 200, 0, 255);
+    private static final Color MONSTER_COLOR = new Color(200, 60, 60, 255);
+    private static final Color CRYSTAL_COLOR = new Color(200, 100, 200, 255);
+
     public static boolean isRendering;
     public final Setting<EspMode> mode =
             register(new EnumSetting<>("Mode", EspMode.Outline));
@@ -106,7 +122,7 @@ public class ESP extends Module {
                 || EntityType.isVehicle(entity) && vehicles.getValue());
     }
 
-    protected void drawTileEntities() {
+    protected void drawTileEntities(Frustum frustum) {
         if (mc.world == null || mc.player == null) {
             return;
         }
@@ -134,6 +150,12 @@ public class ESP extends Module {
                     if (adjacent != null) {
                         bb = bb.union(storageBox(adjacent));
                     }
+                }
+
+                // Off-screen storages contribute nothing and used to be sent
+                // through the line consumer every frame.
+                if (frustum != null && !frustum.isVisible(bb)) {
+                    continue;
                 }
 
                 RenderUtil.drawBox(bb, insideColor(tileEntity));
@@ -172,29 +194,29 @@ public class ESP extends Module {
 
     protected Color insideColor(BlockEntity tileEntity) {
         if (tileEntity instanceof TrappedChestBlockEntity) {
-            return new Color(250, 54, 0, 60);
+            return STORAGE_TRAPPED_INSIDE;
         }
         if (tileEntity instanceof ChestBlockEntity) {
-            return new Color(234, 183, 88, 60);
+            return STORAGE_CHEST_INSIDE;
         }
         if (tileEntity instanceof EnderChestBlockEntity) {
-            return new Color(174, 0, 255, 60);
+            return STORAGE_ENDER_INSIDE;
         }
         if (tileEntity instanceof ShulkerBoxBlockEntity) {
-            return new Color(81, 140, 255, 60);
+            return STORAGE_SHULKER_INSIDE;
         }
         return color.getValue();
     }
 
     protected Color outlineColor(BlockEntity tileEntity) {
         if (tileEntity instanceof TrappedChestBlockEntity) {
-            return new Color(250, 54, 0, 255);
+            return STORAGE_TRAPPED_OUTLINE;
         }
         if (tileEntity instanceof ChestBlockEntity) {
-            return new Color(234, 183, 88, 255);
+            return STORAGE_CHEST_OUTLINE;
         }
         if (tileEntity instanceof EnderChestBlockEntity) {
-            return new Color(174, 0, 255, 255);
+            return STORAGE_ENDER_OUTLINE;
         }
         return color.getValue();
     }
@@ -215,18 +237,18 @@ public class ESP extends Module {
             return targetColor.getValue();
         }
         if (entity instanceof ItemEntity) {
-            return new Color(255, 255, 255, 255);
+            return ITEM_COLOR;
         } else if (EntityType.isVehicle(entity) && vehicles.getValue()) {
-            return new Color(200, 100, 0, 255);
+            return VEHICLE_COLOR;
         } else if (EntityType.isAnimal(entity)
                 && animals.getValue()) {
-            return new Color(0, 200, 0, 255);
+            return ANIMAL_COLOR;
         } else if (EntityType.isMonster(entity)
                 || EntityType.isAngry(entity)
                 && monsters.getValue()) {
-            return new Color(200, 60, 60, 255);
+            return MONSTER_COLOR;
         } else if (entity instanceof EndCrystalEntity && misc.getValue()) {
-            return new Color(200, 100, 200, 255);
+            return CRYSTAL_COLOR;
         } else if (entity instanceof PlayerEntity && players.getValue()) {
             PlayerEntity player = (PlayerEntity) entity;
             if (player.isInvisible()) {

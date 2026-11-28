@@ -52,6 +52,39 @@ public class EntityPlayerAttack extends OtherClientPlayerEntity
     }
 
     @Override
+    public boolean attackEntitySuper(DamageSource source, float amount)
+    {
+        // 1.21.11's OtherClientPlayerEntity.clientDamage(source) is a literal
+        // "return true": client-side entities no longer receive damage from
+        // the server. Calling it from the hook re-entered the same hook and
+        // produced the StackOverflowError. Apply the legacy client-side
+        // damage here instead, using LivingEntity's own armor/resistance
+        // calculation, so FakePlayer still loses health and EntityPlayerPop
+        // still pops a totem when hit.
+        if (amount <= 0.0F || getHealth() <= 0.0F)
+        {
+            return false;
+        }
+
+        float damage = applyArmorToDamage(source, amount);
+        damage = modifyAppliedDamage(source, damage);
+        if (damage <= 0.0F)
+        {
+            return true;
+        }
+
+        float absorption = getAbsorptionAmount();
+        setAbsorptionAmount(Math.max(0.0F, absorption - damage));
+        damage = Math.max(0.0F, damage - absorption);
+        if (damage > 0.0F)
+        {
+            setHealth(Math.max(0.0F, getHealth() - damage));
+        }
+
+        return true;
+    }
+
+    @Override
     public boolean returnFromSuperAttack(DamageSource source, float amount)
     {
         IEntityOtherPlayerMP.super.returnFromSuperAttack(source, amount);

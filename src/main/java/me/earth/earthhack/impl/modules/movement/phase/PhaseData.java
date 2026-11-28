@@ -10,7 +10,9 @@ final class PhaseData extends DefaultData<Phase>
         register(module.mode, "-Sand use doors/heads/sand to phase." +
                 "\n-Climb goes down" +
                 "\n-Packet uses packets to phase" +
-                "\n-Normal just plain phase.");
+                "\n-Normal just plain phase." +
+                "\n-Pearl throws a pearl straight forward from the " +
+                "hotbar/offhand without holding it.");
         register(module.autoClip, "Tries to get you into " +
                 "a block when you enable this module.");
         register(module.blocks, "Modifier for the AutoClip.");

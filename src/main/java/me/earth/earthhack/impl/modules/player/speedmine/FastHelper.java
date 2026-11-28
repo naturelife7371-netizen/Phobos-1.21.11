@@ -7,6 +7,7 @@ import me.earth.earthhack.impl.util.math.StopWatch;
 import me.earth.earthhack.impl.util.minecraft.InventoryUtil;
 import me.earth.earthhack.impl.util.minecraft.blocks.mine.MineUtil;
 import me.earth.earthhack.impl.util.network.NetworkUtil;
+import me.earth.earthhack.impl.util.network.PacketUtil;
 import me.earth.earthhack.impl.util.thread.Locks;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
@@ -39,7 +40,7 @@ public class FastHelper implements Globals {
                         && module.resetFastOnAir.getValue()
                     || state.getBlock() != Blocks.AIR
                         && module.resetFastOnNonAir.getValue()) {
-                    PlayerActionC2SPacket abort = new PlayerActionC2SPacket(
+                    PlayerActionC2SPacket abort = PacketUtil.actionPacket(
                         PlayerActionC2SPacket.Action.ABORT_DESTROY_BLOCK,
                         module.pos, module.facing);
 
@@ -60,15 +61,15 @@ public class FastHelper implements Globals {
         BlockPos abortPos = pos.equals(mc.player.getBlockPos())
             ? mc.player.getBlockPos().up()
             : mc.player.getBlockPos();
-        PlayerActionC2SPacket abort = new PlayerActionC2SPacket(
+        PlayerActionC2SPacket abort = PacketUtil.actionPacket(
             PlayerActionC2SPacket.Action.ABORT_DESTROY_BLOCK,
             abortPos, facing);
 
-        PlayerActionC2SPacket start = new PlayerActionC2SPacket(
+        PlayerActionC2SPacket start = PacketUtil.actionPacket(
             PlayerActionC2SPacket.Action.START_DESTROY_BLOCK,
             pos, facing);
 
-        PlayerActionC2SPacket stop = new PlayerActionC2SPacket(
+        PlayerActionC2SPacket stop = PacketUtil.actionPacket(
             PlayerActionC2SPacket.Action.STOP_DESTROY_BLOCK,
             pos, facing);
 
@@ -92,7 +93,7 @@ public class FastHelper implements Globals {
             && module.abortNextTick.getValue()
             && timer.passed(25)) {
             sendAbortNextTick = false;
-            PlayerActionC2SPacket abort = new PlayerActionC2SPacket(
+            PlayerActionC2SPacket abort = PacketUtil.actionPacket(
                 PlayerActionC2SPacket.Action.ABORT_DESTROY_BLOCK,
                 module.pos, Direction.DOWN);
             if (module.event.getValue()) {

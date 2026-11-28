@@ -2,17 +2,25 @@ package me.earth.earthhack.impl.core.mixins.render.entity;
 
 import me.earth.earthhack.api.cache.ModuleCache;
 import me.earth.earthhack.api.event.bus.instance.Bus;
+import me.earth.earthhack.api.event.events.Stage;
 import me.earth.earthhack.impl.event.events.render.ModelRenderEvent;
+import me.earth.earthhack.impl.event.events.render.RenderLayersEvent;
 import me.earth.earthhack.impl.modules.Caches;
 import me.earth.earthhack.impl.modules.player.spectate.Spectate;
+import me.earth.earthhack.impl.modules.render.ModelRenderBridge;
 import me.earth.earthhack.impl.modules.render.chams.Chams;
 import me.earth.earthhack.impl.modules.render.chams.mode.ChamsMode;
 import me.earth.earthhack.impl.modules.render.esp.ESP;
 import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.model.Model;
 import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.command.ModelCommandRenderer;
 import net.minecraft.client.render.command.OrderedRenderCommandQueue;
+import net.minecraft.client.render.entity.EntityRenderer;
 import net.minecraft.client.render.entity.LivingEntityRenderer;
+import net.minecraft.client.render.entity.feature.FeatureRenderer;
 import net.minecraft.client.render.entity.model.EntityModel;
+import net.minecraft.client.texture.Sprite;
 import net.minecraft.client.render.state.CameraRenderState;
 import net.minecraft.client.render.entity.state.LivingEntityRenderState;
 import net.minecraft.client.util.math.MatrixStack;
@@ -26,6 +34,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+import java.util.List;
 
 import static me.earth.earthhack.impl.managers.Managers.ROTATION;
 
@@ -47,18 +57,14 @@ public abstract class MixinRenderLivingBase
     private static final ModuleCache<ESP> ESP_MODULE =
         Caches.getModule(ESP.class);
 
+    @Shadow protected List<FeatureRenderer<?, ?>> features;
+
     private LivingEntity currentEntity;
     private boolean skipModel;
     private boolean modelEventPosted;
+    private boolean skipFeatures;
 
     @Shadow public abstract EntityModel getModel();
-
-    @Shadow
-    protected abstract RenderLayer getRenderLayer(
-        LivingEntityRenderState state,
-        boolean translucent,
-        boolean invisible,
-        boolean outline);
 
     private boolean isRotationEntity(LivingEntity entity)
     {
@@ -117,7 +123,7 @@ public abstract class MixinRenderLivingBase
     public void renderLayersHook(LivingEntityRenderState state,
                                  CallbackInfoReturnable<Boolean> cir)
     {
-        if (ESP.isRendering)
+        if (ESP.isRendering || skipFeatures)
         {
             cir.setReturnValue(false);
         }
@@ -144,8 +150,29 @@ public abstract class MixinRenderLivingBase
                              CameraRenderState cameraState,
                              CallbackInfo ci)
     {
+        // The inventory screen renders the player model in the GUI pass.
+        // Legacy ESP/Chams only hooked world entity rendering; without this
+        // guard they bind shaders and framebuffer state with no world context.
+        if (!ModelRenderBridge.isAvailable())
+        {
+            return;
+        }
+
         skipModel = false;
         modelEventPosted = false;
+        skipFeatures = false;
+
+        // The second LivingEntityRenderer mixin used to own these hooks.
+        // Keep the same PRE/POST RenderLayersEvent contract in this single
+        // authoritative mixin so feature suppression and the model event
+        // cannot disagree about which entity is being rendered.
+        RenderLayersEvent layers = new RenderLayersEvent(
+            (EntityRenderer<?, ?>) (Object) this,
+            currentEntity,
+            features,
+            Stage.PRE);
+        Bus.EVENT_BUS.post(layers);
+        skipFeatures = layers.isCancelled();
 
         if (currentEntity != null
                 && CHAMS.returnIfPresent(
@@ -184,7 +211,18 @@ public abstract class MixinRenderLivingBase
                               CameraRenderState cameraState,
                               CallbackInfo ci)
     {
+        if (!ModelRenderBridge.isAvailable())
+        {
+            return;
+        }
+
         postModelPost(state);
+        Bus.EVENT_BUS.post(new RenderLayersEvent(
+            (EntityRenderer<?, ?>) (Object) this,
+            currentEntity,
+            features,
+            Stage.POST));
+        skipFeatures = false;
 
         if (currentEntity != null
                 && CHAMS.returnIfPresent(
@@ -221,20 +259,29 @@ public abstract class MixinRenderLivingBase
         method = "render(Lnet/minecraft/client/render/entity/state/LivingEntityRenderState;Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/command/OrderedRenderCommandQueue;Lnet/minecraft/client/render/state/CameraRenderState;)V",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/render/entity/LivingEntityRenderer;" +
-                     "getRenderLayer(Lnet/minecraft/client/render/entity/state/" +
-                     "LivingEntityRenderState;ZZZ)Lnet/minecraft/client/render/" +
-                     "RenderLayer;"))
-    public RenderLayer getRenderLayerHook(LivingEntityRenderer<?, ?, ?> renderer,
-                                          LivingEntityRenderState state,
-                                          boolean translucent,
-                                          boolean invisible,
-                                          boolean outline)
+            target = "Lnet/minecraft/client/render/command/OrderedRenderCommandQueue;" +
+                     "submitModel(Lnet/minecraft/client/model/Model;" +
+                     "Ljava/lang/Object;Lnet/minecraft/client/util/math/MatrixStack;" +
+                     "Lnet/minecraft/client/render/RenderLayer;IIILnet/minecraft/client/" +
+                     "texture/Sprite;ILnet/minecraft/client/render/command/" +
+                     "ModelCommandRenderer$CrumblingOverlayCommand;)V"))
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private void submitModelHook(OrderedRenderCommandQueue queue,
+                                 Model model,
+                                 Object renderState,
+                                 MatrixStack matrices,
+                                 RenderLayer layer,
+                                 int light,
+                                 int overlay,
+                                 int color,
+                                 Sprite sprite,
+                                 int outlineColor,
+                                 ModelCommandRenderer.CrumblingOverlayCommand crumblingOverlay)
     {
-        if (skipModel)
+        if (!skipModel || !ModelRenderBridge.isAvailable())
         {
-            return null;
+            queue.submitModel(model, renderState, matrices, layer, light, overlay,
+                              color, sprite, outlineColor, crumblingOverlay);
         }
-        return getRenderLayer(state, translucent, invisible, outline);
     }
 }

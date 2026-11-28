@@ -8,11 +8,15 @@ import me.earth.earthhack.api.setting.settings.EnumSetting;
 import me.earth.earthhack.api.setting.settings.NumberSetting;
 import me.earth.earthhack.impl.event.events.misc.CollisionEvent;
 import me.earth.earthhack.impl.event.events.network.PacketEvent;
+import me.earth.earthhack.impl.managers.Managers;
 import me.earth.earthhack.impl.modules.movement.phase.mode.PhaseMode;
 import me.earth.earthhack.impl.util.helpers.render.BlockESPModule;
 import me.earth.earthhack.impl.util.math.StopWatch;
+import me.earth.earthhack.impl.util.minecraft.InventoryUtil;
 import me.earth.earthhack.impl.util.minecraft.MovementUtil;
+import me.earth.earthhack.impl.util.thread.Locks;
 import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.item.Items;
 import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 import net.minecraft.util.math.Box;
@@ -77,6 +81,7 @@ public class Phase extends BlockESPModule implements CollisionEvent.Listener
     protected final StopWatch timer = new StopWatch();
     protected BlockPos pos;
     protected int delay;
+    protected Runnable pearlRunnable;
 
     public Phase()
     {
@@ -91,7 +96,20 @@ public class Phase extends BlockESPModule implements CollisionEvent.Listener
         this.listeners.add(new ListenerMove(this));
         this.listeners.add(new ListenerSneak(this));
         this.listeners.add(new ListenerTick(this));
+        this.listeners.add(new ListenerPearl(this));
         this.listeners.addAll(new ListenerCPackets(this).getListeners());
+
+        this.mode.addObserver(event ->
+        {
+            if (event.getValue() == PhaseMode.Pearl && this.isEnabled())
+            {
+                this.pearlRunnable = this::throwPearl;
+            }
+            else
+            {
+                this.pearlRunnable = null;
+            }
+        });
 
         this.unregister(super.color);
         this.unregister(super.outline);
@@ -117,6 +135,9 @@ public class Phase extends BlockESPModule implements CollisionEvent.Listener
     protected void onEnable()
     {
         delay = 0;
+        pearlRunnable = mode.getValue() == PhaseMode.Pearl
+                ? this::throwPearl
+                : null;
         ClientPlayerEntity player = mc.player;
         if (player != null && autoClip.getValue())
         {
@@ -136,10 +157,40 @@ public class Phase extends BlockESPModule implements CollisionEvent.Listener
     @Override
     protected void onDisable()
     {
+        pearlRunnable = null;
+        Managers.ROTATION.setBlocking(false);
         if (mc.player != null)
         {
             mc.player.noClip = false;
         }
+    }
+
+    /**
+     * Throws a pearl straight forward without requiring the player to hold
+     * one: the hotbar/offhand pearl is selected briefly, used, and the
+     * previous slot is restored immediately afterwards.
+     */
+    protected void throwPearl()
+    {
+        if (mc.player == null || mc.world == null)
+        {
+            return;
+        }
+
+        int slot = InventoryUtil.findHotbarItem(Items.ENDER_PEARL);
+        if (slot == -1)
+        {
+            return;
+        }
+
+        Locks.acquire(Locks.PLACE_SWITCH_LOCK, () ->
+        {
+            int lastSlot = mc.player.getInventory().getSelectedSlot();
+            InventoryUtil.switchTo(slot);
+            mc.interactionManager.interactItem(
+                    mc.player, InventoryUtil.getHand(slot));
+            InventoryUtil.switchTo(lastSlot);
+        });
     }
 
     @Override

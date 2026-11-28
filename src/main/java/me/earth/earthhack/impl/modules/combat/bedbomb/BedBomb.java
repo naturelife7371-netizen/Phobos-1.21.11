@@ -189,7 +189,7 @@ public class BedBomb extends Module
             float f = (float)(vec.x - (double)pos.getX());
             float f1 = (float)(vec.y - (double)pos.getY());
             float f2 = (float)(vec.z - (double)pos.getZ());
-            mc.player.networkHandler.sendPacket(new PlayerInteractBlockC2SPacket(hand, new net.minecraft.util.hit.BlockHitResult(new net.minecraft.util.math.Vec3d(pos.getX() + f, pos.getY() + f1, pos.getZ() + f2), direction, pos, false), 0));
+            mc.player.networkHandler.sendPacket(PacketUtil.placePacket(hand, new net.minecraft.util.hit.BlockHitResult(new net.minecraft.util.math.Vec3d(pos.getX() + f, pos.getY() + f1, pos.getZ() + f2), direction, pos, false)));
         } else {
             mc.interactionManager.interactBlock(mc.player, hand, new net.minecraft.util.hit.BlockHitResult(vec, direction, pos, false));
         }

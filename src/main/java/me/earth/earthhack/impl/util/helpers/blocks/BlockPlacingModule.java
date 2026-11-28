@@ -38,7 +38,6 @@ import net.minecraft.item.ItemPlacementContext;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.c2s.play.HandSwingC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractBlockC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 import net.minecraft.sound.BlockSoundGroup;
 import net.minecraft.sound.SoundCategory;
@@ -137,8 +136,33 @@ public abstract class BlockPlacingModule extends DisablingModule
             RotationUtil.getRotations(on, facing, from);
         BlockHitResult result =
             RayTraceUtil.getRayTraceResultWithEntity(r[0], r[1], from);
+        Vec3d hitVec = result.getPos();
 
-        placeBlock(on, facing, r, result.getPos());
+        // When the spoofed rotations do not produce a hit on the support
+        // block, the legacy fallback hit vector is at world origin. Modern
+        // servers reject that placement, so always place against the center
+        // of the requested face instead.
+        if (result.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK
+                || !result.getBlockPos().equals(on))
+        {
+            hitVec = faceHitVec(on, facing);
+        }
+
+        placeBlock(on, facing, r, hitVec);
+    }
+
+    public static Vec3d faceHitVec(BlockPos pos, Direction facing)
+    {
+        double x = pos.getX() + 0.5;
+        double y = pos.getY() + 0.5;
+        double z = pos.getZ() + 0.5;
+        if (facing != null)
+        {
+            x += facing.getVector().getX() * 0.5;
+            y += facing.getVector().getY() * 0.5;
+            z += facing.getVector().getZ() * 0.5;
+        }
+        return new Vec3d(x, y, z);
     }
 
     public void placeBlock(BlockPos on,
@@ -163,15 +187,14 @@ public abstract class BlockPlacingModule extends DisablingModule
 
         float[] f = RayTraceUtil.hitVecToPlaceVec(on, hitVec);
         Hand hand = InventoryUtil.getHand(slot);
-        packets.add(new PlayerInteractBlockC2SPacket(hand,
+        packets.add(PacketUtil.placePacket(hand,
                 new BlockHitResult(
                         new Vec3d(on.getX() + f[0],
                                   on.getY() + f[1],
                                   on.getZ() + f[2]),
                         facing,
                         on,
-                        false),
-                0));
+                        false)));
         if (placeSwing.getValue() == PlaceSwing.Always)
         {
             packets.add(new HandSwingC2SPacket(InventoryUtil.getHand(slot)));
@@ -214,42 +237,56 @@ public abstract class BlockPlacingModule extends DisablingModule
     {
         if (stack.getItem() instanceof BlockItem blockItem)
         {
-            Block block = blockItem.getBlock();
-            BlockState iblockstate = mc.world.getBlockState(pos);
-
-            if (!iblockstate.isReplaceable())
+            if (stack.isEmpty()
+                    || !mc.player.canInteractWithBlockAt(pos, 1.0)
+                    || !mc.world.canEntityModifyAt(mc.player, pos))
             {
-                pos = pos.offset(facing);
+                return;
             }
 
-            if (!stack.isEmpty())
-            {
-                Vec3d hit = new Vec3d(pos.getX() + hitX,
-                                      pos.getY() + hitY,
-                                      pos.getZ() + hitZ);
-                BlockHitResult hitResult =
-                        new BlockHitResult(hit, facing, pos, false);
-                ItemPlacementContext context = new ItemPlacementContext(
-                        mc.world, mc.player, hand, stack, hitResult);
-                BlockState placeState = block.getPlacementState(context);
-                if (placeState != null
-                        && mc.world.setBlockState(pos,
-                                                  placeState,
-                                                  Block.NOTIFY_ALL))
-                {
-                    BlockSoundGroup soundtype =
-                            mc.world.getBlockState(pos).getSoundGroup();
-                    mc.world.playSound(mc.player,
-                                       pos,
-                                       soundtype.getPlaceSound(),
-                                       SoundCategory.BLOCKS,
-                                       (soundtype.getVolume() + 1.0F) / 2.0F,
-                                       soundtype.getPitch() * 0.8F);
+            Block block = blockItem.getBlock();
+            Vec3d hit = new Vec3d(pos.getX() + hitX,
+                                  pos.getY() + hitY,
+                                  pos.getZ() + hitZ);
+            BlockHitResult hitResult =
+                    new BlockHitResult(hit, facing, pos, false);
 
-                    if (!mc.player.isCreative() && stackPacket.getValue())
-                    {
-                        stack.decrement(1);
-                    }
+            // The public 1.21 constructor derives the placement position
+            // from the hit result (support block + facing) and validates
+            // replaceability, matching the original placeBlockAt checks.
+            ItemPlacementContext context =
+                    new ItemPlacementContext(mc.player, hand, stack, hitResult);
+            if (!context.canPlace())
+            {
+                return;
+            }
+
+            BlockState placeState = block.getPlacementState(context);
+            if (placeState == null)
+            {
+                return;
+            }
+
+            BlockPos target = context.getBlockPos();
+            if (!placeState.canPlaceAt(mc.world, target))
+            {
+                return;
+            }
+
+            if (mc.world.setBlockState(target, placeState, Block.NOTIFY_ALL))
+            {
+                BlockSoundGroup soundtype =
+                        mc.world.getBlockState(target).getSoundGroup();
+                mc.world.playSound(mc.player,
+                                   target,
+                                   soundtype.getPlaceSound(),
+                                   SoundCategory.BLOCKS,
+                                   (soundtype.getVolume() + 1.0F) / 2.0F,
+                                   soundtype.getPitch() * 0.8F);
+
+                if (!mc.player.isCreative() && stackPacket.getValue())
+                {
+                    stack.decrement(1);
                 }
             }
         }
@@ -360,7 +397,7 @@ public abstract class BlockPlacingModule extends DisablingModule
         {
             if (entity == null
                     || EntityUtil.isDead(entity)
-                    || !entity.canAvoidTraps()
+                    || !entity.intersectionChecked
                     || (entity instanceof PlayerEntity
                         && !BlockUtil.isBlocking(pos,
                                                  (PlayerEntity) entity,

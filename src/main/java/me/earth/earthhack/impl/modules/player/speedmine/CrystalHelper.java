@@ -17,6 +17,7 @@ import me.earth.earthhack.impl.util.minecraft.blocks.BlockUtil;
 import me.earth.earthhack.impl.util.minecraft.blocks.states.BlockStateHelper;
 import me.earth.earthhack.impl.util.minecraft.blocks.states.IBlockStateHelper;
 import me.earth.earthhack.impl.util.minecraft.entity.EntityUtil;
+import me.earth.earthhack.impl.util.network.PacketUtil;
 import me.earth.earthhack.impl.util.thread.Locks;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.network.packet.c2s.play.PlayerInteractBlockC2SPacket;
@@ -140,7 +141,7 @@ public class CrystalHelper implements Globals {
             }
 
             mc.player.networkHandler.sendPacket(
-                new PlayerInteractBlockC2SPacket(hand, ray, 0));
+                PacketUtil.placePacket(hand, ray));
 
             if (AUTOCRYSTAL.get().placeSwing.getValue() == SwingTime.Post)
             {

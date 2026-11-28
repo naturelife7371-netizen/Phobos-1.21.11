@@ -23,6 +23,7 @@ import me.earth.earthhack.impl.util.minecraft.PlayerUtil;
 import me.earth.earthhack.impl.util.minecraft.blocks.BlockUtil;
 import me.earth.earthhack.impl.util.minecraft.blocks.mine.MineUtil;
 import me.earth.earthhack.impl.util.network.NetworkUtil;
+import me.earth.earthhack.impl.util.network.PacketUtil;
 import me.earth.earthhack.impl.util.thread.Locks;
 import me.earth.earthhack.pingbypass.PingBypass;
 import me.earth.earthhack.pingbypass.protocol.s2c.S2CRenderPacket;
@@ -178,9 +179,9 @@ final class ListenerUpdate extends ModuleListener<Speedmine, UpdateEvent>
             }
 
             int pickSlot = InventoryUtil.findHotbarItem(Items.DIAMOND_PICKAXE);
-            if ((module.damages[mc.player.getInventory().getSelectedSlot()] >=
+            if (((module.damages[mc.player.getInventory().getSelectedSlot()] >=
                             module.limit.getValue())
-                    || (pickSlot >= 0 && module.damages[pickSlot] >= module.limit.getValue())
+                    || (pickSlot >= 0 && module.damages[pickSlot] >= module.limit.getValue()))
                     && !module.pausing
                     && module.breakBind.getValue().getKey() == -1)
             {
@@ -195,8 +196,7 @@ final class ListenerUpdate extends ModuleListener<Speedmine, UpdateEvent>
 
                         if (mc.player.getOffHandStack() != ItemStack.EMPTY && mc.player.getOffHandStack().getItem() == Items.END_CRYSTAL) {
                             final PlayerInteractBlockC2SPacket place =
-                                    new PlayerInteractBlockC2SPacket(
-                                            Hand.OFF_HAND, result, 0);
+                                    PacketUtil.placePacket(Hand.OFF_HAND, result);
                             final HandSwingC2SPacket animation =
                                     new HandSwingC2SPacket(Hand.OFF_HAND);
                             InventoryUtil.syncItem();
@@ -212,8 +212,7 @@ final class ListenerUpdate extends ModuleListener<Speedmine, UpdateEvent>
                                 Locks.acquire(Locks.WINDOW_CLICK_LOCK, () -> {
                                     module.cooldownBypass.getValue().switchTo(crystalSlot);
                                     final PlayerInteractBlockC2SPacket place =
-                                        new PlayerInteractBlockC2SPacket(
-                                                Hand.MAIN_HAND, result, 0);
+                                        PacketUtil.placePacket(Hand.MAIN_HAND, result);
                                     final HandSwingC2SPacket animation =
                                         new HandSwingC2SPacket(Hand.MAIN_HAND);
                                     mc.player.networkHandler.sendPacket(place);
@@ -233,7 +232,7 @@ final class ListenerUpdate extends ModuleListener<Speedmine, UpdateEvent>
                     }
 
                     NetworkUtil.sendPacketNoEvent(
-                        new PlayerActionC2SPacket(
+                        PacketUtil.actionPacket(
                             PlayerActionC2SPacket.Action.STOP_DESTROY_BLOCK,
                             module.pos,
                             module.facing),

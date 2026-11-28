@@ -63,8 +63,11 @@ public abstract class MixinGuiScreen
                                           ItemStack stack,
                                           CallbackInfoReturnable<List<Text>> info)
     {
+        net.minecraft.client.util.Window window = client.getWindow();
         ToolTipEvent event = new ToolTipEvent(
-                stack, (int) client.mouse.getX(), (int) client.mouse.getY());
+                stack,
+                (int) client.mouse.getScaledX(window),
+                (int) client.mouse.getScaledY(window));
         Bus.EVENT_BUS.post(event);
 
         if (event.isCancelled())

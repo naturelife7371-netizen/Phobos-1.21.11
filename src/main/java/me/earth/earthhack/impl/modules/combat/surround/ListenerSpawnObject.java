@@ -3,6 +3,7 @@ package me.earth.earthhack.impl.modules.combat.surround;
 import me.earth.earthhack.impl.event.events.network.PacketEvent;
 import me.earth.earthhack.impl.event.listeners.ModuleListener;
 import me.earth.earthhack.impl.managers.Managers;
+import me.earth.earthhack.impl.util.helpers.blocks.BlockPlacingModule;
 import me.earth.earthhack.impl.util.helpers.blocks.modes.PlaceSwing;
 import me.earth.earthhack.impl.util.helpers.blocks.modes.RayTraceMode;
 import me.earth.earthhack.impl.util.helpers.blocks.modes.Rotate;
@@ -19,12 +20,12 @@ import net.minecraft.entity.decoration.EndCrystalEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.block.Blocks;
 import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractBlockC2SPacket;
 import net.minecraft.network.packet.s2c.play.EntitySpawnS2CPacket;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.math.Vec3d;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -157,14 +158,25 @@ final class ListenerSpawnObject extends
                                                        mc.player.isOnGround(), false));
                 }
 
+                Vec3d hitVec = result.getPos();
+                if (result.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK
+                        || !result.getBlockPos().equals(entry.getKey()))
+                {
+                    hitVec = BlockPlacingModule.faceHitVec(
+                            entry.getKey(), entry.getValue());
+                }
+
                 float[] f = RayTraceUtil.hitVecToPlaceVec(
-                        entry.getKey(), result.getPos());
+                        entry.getKey(), hitVec);
 
                 mc.player.networkHandler.sendPacket(
-                    new PlayerInteractBlockC2SPacket(
-                        InventoryUtil.getHand(slot),
-                         new net.minecraft.util.hit.BlockHitResult(new net.minecraft.util.math.Vec3d(entry.getKey().getX() + f[0], entry.getKey().getY() + f[1], entry.getKey().getZ() + f[2]), entry.getValue(), entry.getKey(), false),
-                         0));
+                    PacketUtil.placePacket(InventoryUtil.getHand(slot),
+                        new net.minecraft.util.hit.BlockHitResult(
+                            new net.minecraft.util.math.Vec3d(
+                                entry.getKey().getX() + f[0],
+                                entry.getKey().getY() + f[1],
+                                entry.getKey().getZ() + f[2]),
+                            entry.getValue(), entry.getKey(), false)));
 
                 if (module.placeSwing.getValue() == PlaceSwing.Always)
                 {

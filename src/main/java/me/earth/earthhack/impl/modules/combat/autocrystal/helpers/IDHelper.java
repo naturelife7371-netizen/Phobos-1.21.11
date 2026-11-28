@@ -45,8 +45,6 @@ public class IDHelper extends SubscriberImpl implements Globals
         // times for every entity spawn.
         this.listeners.add(new ReceiveListener<>(EntitySpawnS2CPacket.class,
             event -> checkID(event.getPacket().getEntityId())));
-        this.listeners.add(new ReceiveListener<>(WorldEventS2CPacket.class,
-            event -> checkID(event.getPacket().getEventId())));
     }
 
     public int getHighestID()
@@ -135,18 +133,29 @@ public class IDHelper extends SubscriberImpl implements Globals
             return;
         }
 
+        Runnable task = () ->
+        {
+            if (mc.world == null
+                    || mc.player == null
+                    || mc.player.networkHandler == null)
+            {
+                return;
+            }
+
+            update();
+            attackPackets(breakSwing, godSwing, idOffset, packets);
+        };
+
         if (sleep <= 0)
         {
-            attackPackets(breakSwing, godSwing, idOffset, packets);
+            task.run();
         }
         else
         {
-            THREAD.schedule(() -> {
-                    update();
-                    attackPackets(breakSwing, godSwing, idOffset, packets);
-                },
-                sleep,
-                TimeUnit.MILLISECONDS);
+            // Entity/world/network access must happen on the client thread.
+            THREAD.schedule(() -> mc.execute(task),
+                            sleep,
+                            TimeUnit.MILLISECONDS);
         }
     }
 
@@ -155,6 +164,11 @@ public class IDHelper extends SubscriberImpl implements Globals
                                int idOffset,
                                int packets)
     {
+        if (mc.world == null || mc.player == null || mc.player.networkHandler == null)
+        {
+            return;
+        }
+
         for (int i = 0; i < packets; i++)
         {
             int id = highestID + idOffset + i;

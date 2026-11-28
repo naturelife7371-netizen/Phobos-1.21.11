@@ -43,9 +43,17 @@ public class CrystalChams extends Module {
                 return;
             }
 
-            if (!texture.getValue())
+            boolean replace = wireframe.getValue()
+                    || chams.getValue()
+                    || mode.getValue() == ChamsMode.Gradient;
+            if (!texture.getValue() && replace)
             {
                 event.setCancelled(true);
+            }
+
+            if (!replace)
+            {
+                return;
             }
 
             if (mode.getValue() == ChamsMode.Gradient)

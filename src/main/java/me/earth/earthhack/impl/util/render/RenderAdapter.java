@@ -54,15 +54,6 @@ public final class RenderAdapter
                 bind(event);
             }
         });
-        Bus.EVENT_BUS.register(new EventListener<Render3DEvent>(
-                Render3DEvent.class, UNBIND_PRIORITY)
-        {
-            @Override
-            public void invoke(Render3DEvent event)
-            {
-                unbindWorld();
-            }
-        });
         Bus.EVENT_BUS.register(new EventListener<Render2DEvent>(
                 Render2DEvent.class, BIND_PRIORITY)
         {

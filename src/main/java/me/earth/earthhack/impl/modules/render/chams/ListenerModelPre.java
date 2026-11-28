@@ -37,29 +37,36 @@ final class ListenerModelPre extends ModuleListener<Chams, ModelRenderEvent.Pre>
             if (module.isValid(event.getEntity())) {
                 event.setCancelled(true);
                 if (module.xqz.getValue()) {
-                    render(event, new Color(255, 0, 0, 255), true);
+                    render(event, new Color(255, 0, 0, 255), true, true);
                 }
-                render(event, new Color(0, 255, 0, 255), true);
+                render(event, new Color(0, 255, 0, 255), true, false);
             }
         } else if (mode == ChamsMode.Better
                 && event.getEntity() instanceof PlayerEntity) {
             event.setCancelled(true);
-            render(event, module.getWallsColor(event.getEntity()), true);
+            render(event, module.getWallsColor(event.getEntity()), true, true);
             if (module.xqz.getValue()) {
-                render(event, module.getVisibleColor(event.getEntity()), false);
+                render(event, module.getVisibleColor(event.getEntity()), false, false);
             }
         } else if (mode == ChamsMode.JelloBottom
                 && module.isValid(event.getEntity())) {
             event.setCancelled(true);
-            render(event, module.getVisibleColor(event.getEntity()), false);
-            render(event, module.getVisibleColor(event.getEntity()), true);
+            render(event, module.getVisibleColor(event.getEntity()), false, false);
+            render(event,
+                  module.xqz.getValue()
+                      ? module.getWallsColor(event.getEntity())
+                      : module.getVisibleColor(event.getEntity()),
+                  true, true);
         }
 
         GlShader shader = shaderFor(mode);
         if (shader != null && module.isValid(event.getEntity())) {
             event.setCancelled(true);
             applyShader(shader, event);
-            render(event, module.getVisibleColor(event.getEntity()), true);
+            if (module.xqz.getValue()) {
+                render(event, module.getWallsColor(event.getEntity()), true, true);
+            }
+            render(event, module.getVisibleColor(event.getEntity()), true, false);
             shader.unbind();
         }
 
@@ -85,7 +92,10 @@ final class ListenerModelPre extends ModuleListener<Chams, ModelRenderEvent.Pre>
                         mc.getWindow().getFramebufferHeight()));
                 mc.options.getEntityShadows().setValue(false);
                 module.renderLayers = false;
-                render(event, module.getVisibleColor(event.getEntity()), true);
+                if (module.xqz.getValue()) {
+                    render(event, module.getWallsColor(event.getEntity()), true, true);
+                }
+                render(event, module.getVisibleColor(event.getEntity()), true, false);
             } finally {
                 module.renderLayers = true;
                 mc.options.getEntityShadows().setValue(shadows);
@@ -123,7 +133,12 @@ final class ListenerModelPre extends ModuleListener<Chams, ModelRenderEvent.Pre>
 
     private void render(ModelRenderEvent.Pre event, Color color,
                         boolean translucent) {
+        render(event, color, translucent, false);
+    }
+
+    private void render(ModelRenderEvent.Pre event, Color color,
+                        boolean translucent, boolean throughWalls) {
         ModelRenderBridge.render(event.getModel(), color.getRGB(),
-                module.texture.getValue(), translucent);
+                module.texture.getValue(), translucent, throughWalls);
     }
 }

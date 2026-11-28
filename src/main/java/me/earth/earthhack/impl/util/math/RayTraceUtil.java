@@ -1,6 +1,10 @@
 package me.earth.earthhack.impl.util.math;
 
+import me.earth.earthhack.api.cache.SettingCache;
+import me.earth.earthhack.api.setting.settings.BooleanSetting;
 import me.earth.earthhack.api.util.interfaces.Globals;
+import me.earth.earthhack.impl.modules.Caches;
+import me.earth.earthhack.impl.modules.client.management.Management;
 import me.earth.earthhack.impl.util.math.position.PositionUtil;
 import me.earth.earthhack.impl.util.math.raytrace.RayTracer;
 import me.earth.earthhack.impl.util.math.rotation.RotationUtil;
@@ -19,6 +23,15 @@ import java.util.Optional;
 // TODO: better rayTrace for 2b2t. Find the part of the block we can see
 public class RayTraceUtil implements Globals
 {
+    private static final SettingCache
+        <Boolean, BooleanSetting, Management> NEW_PLACE =
+        Caches.getSetting(Management.class, BooleanSetting.class, "1.19-Place", false);
+
+    private static float clamp(float value)
+    {
+        return Math.max(0.0f, Math.min(1.0f, value));
+    }
+
     /**
      * Produces a float array of length 3 representing
      * the needed facingX, facingY and facingZ for a
@@ -31,11 +44,34 @@ public class RayTraceUtil implements Globals
      */
     public static float[] hitVecToPlaceVec(BlockPos pos, Vec3d hitVec)
     {
-        float x = (float)(hitVec.x - pos.getX());
-        float y = (float)(hitVec.y - pos.getY());
-        float z = (float)(hitVec.z - pos.getZ());
+        double x = hitVec.x - pos.getX();
+        double y = hitVec.y - pos.getY();
+        double z = hitVec.z - pos.getZ();
 
-        return new float[]{x, y, z};
+        // In 1.21.11 BlockHitResult already stores an absolute Vec3d and the
+        // server validates it against the claimed block. The legacy 1.8
+        // workaround returned absolute numbers in the relative packet fields,
+        // which would double-translate here. Dumb rays still provide a
+        // relative-looking vector at the world origin; keep those as-is and
+        // clamp only genuinely out-of-range absolute hits.
+        if (NEW_PLACE.getValue()
+                && !(Math.abs(x - 0.5) < 1.0000001f
+                     && Math.abs(y - 0.5) < 1.0000001
+                     && Math.abs(z - 0.5) < 1.0000001))
+        {
+            if (hitVec.x >= 0.0 && hitVec.x <= 1.0
+                    && hitVec.y >= 0.0 && hitVec.y <= 1.0
+                    && hitVec.z >= 0.0 && hitVec.z <= 1.0)
+            {
+                return new float[]{(float) hitVec.x,
+                                   (float) hitVec.y,
+                                   (float) hitVec.z};
+            }
+
+            return new float[]{clamp((float) x), clamp((float) y), clamp((float) z)};
+        }
+
+        return new float[]{(float) x, (float) y, (float) z};
     }
 
     public static BlockHitResult getBlockHitResult(float yaw, float pitch)

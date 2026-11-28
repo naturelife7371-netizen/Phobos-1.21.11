@@ -85,8 +85,8 @@ public class RotationCanceller implements Globals
         }
 
         double x = last.getX(Managers.POSITION.getX());
-        double y = last.getX(Managers.POSITION.getY());
-        double z = last.getX(Managers.POSITION.getZ());
+        double y = last.getY(Managers.POSITION.getY());
+        double z = last.getZ(Managers.POSITION.getZ());
         float yaw   = Managers.ROTATION.getServerYaw();
         float pitch = Managers.ROTATION.getServerPitch();
         boolean onGround = last.isOnGround();

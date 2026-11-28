@@ -13,6 +13,7 @@ import me.earth.earthhack.impl.util.minecraft.PlayerUtil;
 import me.earth.earthhack.impl.util.minecraft.Swing;
 import me.earth.earthhack.impl.util.minecraft.blocks.mine.MineUtil;
 import me.earth.earthhack.impl.util.network.NetworkUtil;
+import me.earth.earthhack.impl.util.network.PacketUtil;
 import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
 import net.minecraft.util.Hand;
 
@@ -53,18 +54,14 @@ final class ListenerDamage extends ModuleListener<Speedmine, DamageBlockEvent>
                     setPos(event);
                     mc.player.swingHand(Hand.MAIN_HAND);
 
-                    PlayerActionC2SPacket start =
-                            new PlayerActionC2SPacket(PlayerActionC2SPacket
-                                                    .Action
-                                                        .START_DESTROY_BLOCK,
-                                                    event.getPos(),
-                                                    event.getFacing());
-                    PlayerActionC2SPacket stop  =
-                            new PlayerActionC2SPacket(PlayerActionC2SPacket
-                                                    .Action
-                                                        .STOP_DESTROY_BLOCK,
-                                                    event.getPos(),
-                                                    event.getFacing());
+                    PlayerActionC2SPacket start = PacketUtil.actionPacket(
+                                    PlayerActionC2SPacket.Action.START_DESTROY_BLOCK,
+                                    event.getPos(),
+                                    event.getFacing());
+                    PlayerActionC2SPacket stop = PacketUtil.actionPacket(
+                                    PlayerActionC2SPacket.Action.STOP_DESTROY_BLOCK,
+                                    event.getPos(),
+                                    event.getFacing());
 
                     if (module.event.getValue())
                     {
@@ -120,12 +117,10 @@ final class ListenerDamage extends ModuleListener<Speedmine, DamageBlockEvent>
 
                         setPos(event);
                         mc.player.swingHand(Hand.MAIN_HAND);
-                        PlayerActionC2SPacket packet =
-                                new PlayerActionC2SPacket(PlayerActionC2SPacket
-                                        .Action
-                                        .START_DESTROY_BLOCK,
-                                        event.getPos(),
-                                        event.getFacing());
+                        PlayerActionC2SPacket packet = PacketUtil.actionPacket(
+                                PlayerActionC2SPacket.Action.START_DESTROY_BLOCK,
+                                event.getPos(),
+                                event.getFacing());
 
                         if (module.event.getValue())
                         {
@@ -169,12 +164,10 @@ final class ListenerDamage extends ModuleListener<Speedmine, DamageBlockEvent>
 
             setPos(event);
             mc.player.swingHand(Hand.MAIN_HAND);
-            PlayerActionC2SPacket packet =
-                new PlayerActionC2SPacket(PlayerActionC2SPacket
-                                             .Action
-                                             .START_DESTROY_BLOCK,
-                                         event.getPos(),
-                                         event.getFacing());
+            PlayerActionC2SPacket packet = PacketUtil.actionPacket(
+                    PlayerActionC2SPacket.Action.START_DESTROY_BLOCK,
+                    event.getPos(),
+                    event.getFacing());
 
             if (module.event.getValue())
             {
@@ -200,9 +193,12 @@ final class ListenerDamage extends ModuleListener<Speedmine, DamageBlockEvent>
         module.reset();
         module.pos        = event.getPos();
         module.facing     = event.getFacing();
-        module.bb         = mc.world
-                                .getBlockState(module.pos)
-                                .getOutlineShape(mc.world, module.pos).getBoundingBox()
+        var shape = mc.world
+                        .getBlockState(module.pos)
+                        .getOutlineShape(mc.world, module.pos);
+        module.bb         = (shape.isEmpty()
+                                ? new net.minecraft.util.math.Box(module.pos)
+                                : shape.getBoundingBox())
                                 .expand(0.0020000000949949026);
     }
 

@@ -43,6 +43,13 @@ public abstract class MixinItemStack
             trueDurability = Caches.getModule(TrueDurability.class);
         }
 
+        // DAMAGE is real 1.21 stack data now. Writing it on every stack would
+        // add damage:0 to non-damageable items and to container sync stacks.
+        if (trueDurability == null || !trueDurability.isEnabled())
+        {
+            return;
+        }
+
         int itemDamage = this.components.getOrDefault(
                 DataComponentTypes.DAMAGE, 0);
         this.components.set(DataComponentTypes.DAMAGE,
@@ -63,6 +70,11 @@ public abstract class MixinItemStack
         if (trueDurability == null)
         {
             trueDurability = Caches.getModule(TrueDurability.class);
+        }
+
+        if (trueDurability == null || !trueDurability.isEnabled())
+        {
+            return;
         }
 
         int itemDamage = this.components.getOrDefault(

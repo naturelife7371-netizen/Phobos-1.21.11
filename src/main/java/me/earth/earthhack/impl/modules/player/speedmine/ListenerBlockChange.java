@@ -3,6 +3,7 @@ package me.earth.earthhack.impl.modules.player.speedmine;
 import me.earth.earthhack.impl.event.events.network.PacketEvent;
 import me.earth.earthhack.impl.event.listeners.ModuleListener;
 import me.earth.earthhack.impl.modules.player.speedmine.mode.MineMode;
+import me.earth.earthhack.impl.util.network.PacketUtil;
 import net.minecraft.block.Blocks;
 import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
 import net.minecraft.network.packet.s2c.play.BlockUpdateS2CPacket;
@@ -40,12 +41,10 @@ final class ListenerBlockChange extends
             && module.shouldAbort
             && module.mode.getValue() == MineMode.Instant)
         {
-            mc.player.networkHandler.sendPacket(
-                new PlayerActionC2SPacket(PlayerActionC2SPacket
-                                             .Action
-                                             .START_DESTROY_BLOCK,
-                                         module.pos,
-                                         Direction.DOWN));
+            mc.player.networkHandler.sendPacket(PacketUtil.actionPacket(
+                    PlayerActionC2SPacket.Action.START_DESTROY_BLOCK,
+                    module.pos,
+                    Direction.DOWN));
             module.shouldAbort = false;
         }
     }
