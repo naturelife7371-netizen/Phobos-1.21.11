@@ -105,6 +105,12 @@ public class Notifications extends Module
         }
     }
 
+    /** Whether toggle feedback is allowed in chat (Notifications setting). */
+    public boolean isToggleMessages()
+    {
+        return toggleMessages.getValue();
+    }
+
     protected void onToggleModule(Module module, boolean enabled)
     {
         Setting<Boolean> setting = announceMap.get(module);

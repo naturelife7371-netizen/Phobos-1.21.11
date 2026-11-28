@@ -1,5 +1,6 @@
 package me.earth.earthhack.impl.commands;
 
+import me.earth.earthhack.api.cache.ModuleCache;
 import me.earth.earthhack.api.command.Completer;
 import me.earth.earthhack.api.command.PossibleInputs;
 import me.earth.earthhack.api.module.Module;
@@ -7,6 +8,8 @@ import me.earth.earthhack.api.util.TextUtil;
 import me.earth.earthhack.impl.commands.abstracts.AbstractModuleCommand;
 import me.earth.earthhack.impl.commands.util.CommandDescriptions;
 import me.earth.earthhack.impl.commands.util.CommandUtil;
+import me.earth.earthhack.impl.modules.Caches;
+import me.earth.earthhack.impl.modules.client.notifications.Notifications;
 import me.earth.earthhack.impl.managers.Managers;
 import me.earth.earthhack.impl.managers.thread.scheduler.Scheduler;
 import me.earth.earthhack.impl.modules.client.commands.Commands;
@@ -16,6 +19,9 @@ import me.earth.earthhack.impl.util.text.TextColor;
 
 public class ToggleCommand extends AbstractModuleCommand
 {
+    private static final ModuleCache<Notifications> NOTIFICATIONS =
+            Caches.getModule(Notifications.class);
+
     public ToggleCommand()
     {
         super(new String[][]{{"toggle"}, {"module"}, {"times"}}, 1);
@@ -55,17 +61,22 @@ public class ToggleCommand extends AbstractModuleCommand
                                 ? TextColor.GREEN
                                 : TextColor.RED;
 
-                Managers.CHAT.sendDeleteMessage(color
-                                                    + "Toggling "
-                                                    + TextColor.WHITE
-                                                    + TextColor.BOLD
-                                                    + module.getDisplayName()
-                                                    + color
-                                                    + (times > 1
-                                                        ? " " + times + "x."
-                                                        : "."),
-                                                module.getName(),
-                                                ChatIDs.MODULE);
+                // Toggle-Messages=false also suppresses the command feedback.
+                if (NOTIFICATIONS.returnIfPresent(
+                        Notifications::isToggleMessages, false))
+                {
+                    Managers.CHAT.sendDeleteMessage(color
+                                                        + "Toggling "
+                                                        + TextColor.WHITE
+                                                        + TextColor.BOLD
+                                                        + module.getDisplayName()
+                                                        + color
+                                                        + (times > 1
+                                                            ? " " + times + "x."
+                                                            : "."),
+                                                    module.getName(),
+                                                    ChatIDs.MODULE);
+                }
                 int finalTimes = times;
                 Scheduler.getInstance().schedule(() ->
                 {
