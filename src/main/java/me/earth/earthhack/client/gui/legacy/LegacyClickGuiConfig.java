@@ -108,8 +108,6 @@ public final class LegacyClickGuiConfig {
     public static boolean size() { return bool("Category-Size", true); }
     public static int descriptionWidth() { return integer("Description-Width", 240); }
     public static boolean descNameValue() { return bool("Desc-NameValue", true); }
-    /** Additive Fabric-only setting; the archive had no separate settings screen. */
-    public static boolean settingScreen() { return bool("Setting-Screen", false); }
 
     public static int accent() { return color(); }
     public static int accentBrighter() { return LegacyRender2D.brighter(color()); }

@@ -75,9 +75,8 @@ public final class ClickGuiScreen extends Screen {
     }
 
     private void openSettings(Module module) {
-        // The archive only had inline settings. This screen is opt-in so the
-        // original interaction is the default.
-        if (LegacyClickGuiConfig.settingScreen() && client != null) {
+        // Right-clicking a module row opens its settings panel.
+        if (client != null) {
             client.setScreen(new SettingScreen(module, this));
         }
     }
