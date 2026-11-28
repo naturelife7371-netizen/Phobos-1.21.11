@@ -381,13 +381,24 @@ public final class RenderAdapter
                                    int width, int height,
                                    int textureWidth, int textureHeight)
     {
-        DrawContext context = context();
+        drawTexture(context(), texture, x, y, u, v,
+                width, height, textureWidth, textureHeight, 0xFFFFFFFF);
+    }
+
+    /** Explicit context + tint overload for screen-owned rendering. */
+    public static void drawTexture(DrawContext context, Identifier texture,
+                                   int x, int y,
+                                   float u, float v,
+                                   int width, int height,
+                                   int textureWidth, int textureHeight,
+                                   int color)
+    {
         if (context == null)
         {
             return;
         }
         context.drawTexture(RenderPipelines.GUI_TEXTURED, texture,
-                x, y, u, v, width, height, textureWidth, textureHeight);
+                x, y, u, v, width, height, textureWidth, textureHeight, color);
     }
 
     /**

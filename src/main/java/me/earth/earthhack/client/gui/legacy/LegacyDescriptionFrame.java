@@ -15,7 +15,12 @@ public final class LegacyDescriptionFrame extends LegacyFrame {
     private String description;
 
     public LegacyDescriptionFrame(float posX, float posY, float width, float height) {
-        super("Description", posX, posY, width, height);
+        this("Description", posX, posY, width, height);
+    }
+
+    public LegacyDescriptionFrame(String label, float posX, float posY,
+                                  float width, float height) {
+        super(label, posX, posY, width, height);
         setExtended(true);
         active = this;
     }
@@ -27,6 +32,7 @@ public final class LegacyDescriptionFrame extends LegacyFrame {
             return;
         }
         super.drawScreen(context, renderer, mouseX, mouseY, partialTicks);
+        LegacyRender2D.catEars(context, getPosX(), getPosY(), getWidth());
         LegacyRender2D.rect(context, getPosX(), getPosY(),
                 getPosX() + getWidth(), getPosY() + getHeight(),
                 LegacyClickGuiConfig.accent());

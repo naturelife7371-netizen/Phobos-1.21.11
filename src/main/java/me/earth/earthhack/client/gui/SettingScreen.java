@@ -1,19 +1,25 @@
 package me.earth.earthhack.client.gui;
 
+import me.earth.earthhack.api.cache.SettingCache;
 import me.earth.earthhack.api.module.Module;
 import me.earth.earthhack.api.setting.Setting;
+import me.earth.earthhack.api.setting.settings.BooleanSetting;
 import me.earth.earthhack.client.gui.legacy.LegacyClickGuiConfig;
 import me.earth.earthhack.client.gui.legacy.LegacyComponent;
 import me.earth.earthhack.client.gui.legacy.LegacyComponentFactory;
 import me.earth.earthhack.client.gui.legacy.LegacyKeybindComponent;
 import me.earth.earthhack.client.gui.legacy.LegacyRender2D;
 import me.earth.earthhack.client.gui.legacy.LegacyStringComponent;
+import me.earth.earthhack.impl.modules.Caches;
+import me.earth.earthhack.impl.modules.client.commands.Commands;
+import me.earth.earthhack.impl.util.render.Render2DUtil;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.input.CharInput;
 import net.minecraft.client.input.KeyInput;
 import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
@@ -26,6 +32,11 @@ import java.util.List;
 public final class SettingScreen extends Screen {
     private static final float HEADER_HEIGHT = 16F;
     private static final float ROW_HEIGHT = 14F;
+    private static final SettingCache<Boolean, BooleanSetting, Commands> BACK =
+            Caches.getSetting(Commands.class, BooleanSetting.class,
+                    "BackgroundGui", false);
+    private static final Identifier BLACK_PNG =
+            Identifier.of("earthhack", "textures/gui/black.png");
 
     private final Module module;
     private final Screen parent;
@@ -99,8 +110,12 @@ public final class SettingScreen extends Screen {
             // In a world the archived GUI left the world visible.
             return;
         }
-        // black.png is opaque black, so the archived background was black.
-        context.fill(0, 0, width, height, 0xFF000000);
+        if (BACK.getValue()) {
+            super.renderBackground(context, mouseX, mouseY, delta);
+        } else {
+            context.drawTexturedQuad(
+                    BLACK_PNG, 0, 0, width, height, 0F, 0F, 1F, 1F);
+        }
     }
 
     @Override
@@ -108,8 +123,13 @@ public final class SettingScreen extends Screen {
         if (context == null || module == null || width <= 0 || height <= 0) {
             return;
         }
-        // No super.render() here; the overridden background is blur-free.
-        this.renderBackground(context, mouseX, mouseY, delta);
+        // Screen.renderWithTooltip() already called renderBackground() once.
+        if (LegacyClickGuiConfig.blur() && client != null) {
+            Render2DUtil.drawBlurryRect(context, client.getWindow(),
+                    0F, 0F, (float) width, (float) height,
+                    LegacyClickGuiConfig.blurAmount(),
+                    LegacyClickGuiConfig.blurSize());
+        }
         clampScroll();
         int left = Math.round(panelX);
         int top = Math.round(panelY);

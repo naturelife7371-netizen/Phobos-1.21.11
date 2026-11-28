@@ -8,6 +8,7 @@ import me.earth.earthhack.impl.util.math.StopWatch;
 import me.earth.earthhack.impl.util.render.framebuffer.TextureFramebuffer;
 import net.minecraft.client.gl.PostEffectPipeline;
 import net.minecraft.client.gl.PostEffectProcessor;
+import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.client.render.ProjectionMatrix2;
 import net.minecraft.client.util.Window;
@@ -117,6 +118,23 @@ public class Render2DUtil implements Globals
     {
         drawRect(x, y, x1, y1, new Color(50, 50, 50, 50).getRGB());
         blurArea((int) x, (int) y, (int) x1 - (int) x,
+                (int) y1 - (int) y, intensity, size, size);
+    }
+
+    /** Screen overload: the GUI owns its DrawContext and window. */
+    public static void drawBlurryRect(DrawContext context, Window window,
+                                      float x, float y,
+                                      float x1, float y1,
+                                      int intensity, int size)
+    {
+        if (context == null)
+        {
+            return;
+        }
+        context.fill(Math.round(x), Math.round(y),
+                Math.round(x1), Math.round(y1),
+                new Color(50, 50, 50, 50).getRGB());
+        blurArea(window, (int) x, (int) y, (int) x1 - (int) x,
                 (int) y1 - (int) y, intensity, size, size);
     }
 
@@ -267,7 +285,14 @@ public class Render2DUtil implements Globals
                                 float intensity,
                                 float blurWidth, float blurHeight)
     {
-        Window window = RenderAdapter.window();
+        blurArea(RenderAdapter.window(), x, y, width, height,
+                intensity, blurWidth, blurHeight);
+    }
+
+    public static void blurArea(Window window, int x, int y, int width, int height,
+                                float intensity,
+                                float blurWidth, float blurHeight)
+    {
         if (window == null)
         {
             return;

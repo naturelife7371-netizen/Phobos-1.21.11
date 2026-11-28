@@ -5,6 +5,7 @@ import me.earth.earthhack.api.setting.settings.BooleanSetting;
 import me.earth.earthhack.client.gui.ClickGuiScreen;
 import me.earth.earthhack.impl.modules.client.clickgui.ClickGui;
 import me.earth.earthhack.impl.util.client.SimpleData;
+import me.earth.earthhack.pingbypass.PingBypass;
 import net.minecraft.client.gui.screen.Screen;
 
 import java.awt.*;
@@ -21,9 +22,8 @@ public class PbGui extends ClickGui {
 
     @Override
     protected Screen newClick() {
-        // The ported screen uses the client module list instead of the
-        // PingBypass.MODULES manager used by the original Click GUI.
-        return new ClickGuiScreen(screen);
+        // The archive used PingBypass.MODULES and the hint/Sync frames.
+        return new ClickGuiScreen(screen, PingBypass.MODULES, hint.getValue(), true);
     }
 
     public boolean isHint() {

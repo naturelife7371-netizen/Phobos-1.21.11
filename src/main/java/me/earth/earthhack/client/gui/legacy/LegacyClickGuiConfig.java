@@ -3,6 +3,7 @@ package me.earth.earthhack.client.gui.legacy;
 import me.earth.earthhack.api.module.Module;
 import me.earth.earthhack.api.setting.Setting;
 import me.earth.earthhack.impl.managers.Managers;
+import me.earth.earthhack.impl.modules.client.clickgui.ClickGui;
 
 import java.awt.Color;
 import java.util.Locale;
@@ -14,6 +15,16 @@ import java.util.Locale;
  */
 public final class LegacyClickGuiConfig {
     private static Setting<?> find(String name) {
+        // The active ClickGui module owns the settings being displayed:
+        // Config-Gui and PB-Gui override the colour of the main GUI.
+        Module current = ClickGui.CLICK_GUI.get();
+        if (current != null) {
+            for (Setting<?> setting : current.settings()) {
+                if (setting.name().equalsIgnoreCase(name)) {
+                    return setting;
+                }
+            }
+        }
         for (Module module : Managers.MODULES.getRegistered()) {
             if (!"ClickGui".equalsIgnoreCase(module.name())) {
                 continue;
@@ -97,6 +108,8 @@ public final class LegacyClickGuiConfig {
     public static boolean size() { return bool("Category-Size", true); }
     public static int descriptionWidth() { return integer("Description-Width", 240); }
     public static boolean descNameValue() { return bool("Desc-NameValue", true); }
+    /** Additive Fabric-only setting; the archive had no separate settings screen. */
+    public static boolean settingScreen() { return bool("Setting-Screen", false); }
 
     public static int accent() { return color(); }
     public static int accentBrighter() { return LegacyRender2D.brighter(color()); }

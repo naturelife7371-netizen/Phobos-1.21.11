@@ -1,8 +1,12 @@
 package me.earth.earthhack.client.gui.legacy;
 
 import me.earth.earthhack.api.module.Module;
+import me.earth.earthhack.api.module.data.ModuleData;
 import me.earth.earthhack.api.setting.Setting;
 import me.earth.earthhack.client.gui.legacy.visibility.Visibilities;
+import me.earth.earthhack.impl.gui.chat.factory.ComponentFactory;
+import me.earth.earthhack.impl.modules.client.configs.ConfigHelperModule;
+import me.earth.earthhack.impl.util.text.TextColor;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
@@ -13,6 +17,7 @@ import org.lwjgl.glfw.GLFW;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /** Port of click/component/impl/ModuleComponent. */
 public final class LegacyModuleComponent extends LegacyComponent {
@@ -33,7 +38,12 @@ public final class LegacyModuleComponent extends LegacyComponent {
     public void init() {
         components.clear();
         float offsetY = getHeight();
+        ModuleData<?> data = module.getData();
+        if (data != null) {
+            setDescription(data::getDescription);
+        }
         for (Setting<?> setting : module.settings()) {
+            float before = offsetY;
             LegacyComponent component = LegacyComponentFactory.create(setting,
                     getFinishedX(), getFinishedY(), 0, offsetY,
                     getWidth(), 14);
@@ -45,6 +55,24 @@ public final class LegacyModuleComponent extends LegacyComponent {
             }
             components.add(component);
             offsetY += 14;
+
+            if (data != null && before != offsetY) {
+                Setting<?> captured = setting;
+                Supplier<String> supplier = () -> {
+                    String desc = data.settingDescriptions().get(captured);
+                    if (desc == null) {
+                        desc = "A Setting ("
+                                + captured.getInitial().getClass().getSimpleName()
+                                + ").";
+                    }
+                    if (LegacyClickGuiConfig.descNameValue()) {
+                        desc = ComponentFactory.create(captured).getText()
+                                + "\n\n" + TextColor.WHITE + desc;
+                    }
+                    return desc;
+                };
+                components.get(components.size() - 1).setDescription(supplier);
+            }
         }
         components.forEach(LegacyComponent::init);
     }
@@ -77,7 +105,10 @@ public final class LegacyModuleComponent extends LegacyComponent {
         int textColor = getModule().isEnabled() ? 0xFFFFFFFF : 0xFFAAAAAA;
         int textY = Math.round(getFinishedY() + getHeight() / 2F
                 - (LegacyRender2D.textHeight(renderer) >> 1));
-        LegacyRender2D.text(context, renderer, getLabel(),
+        String label = module instanceof ConfigHelperModule
+                && ((ConfigHelperModule) module).isDeleted()
+                ? TextColor.RED + getLabel() : getLabel();
+        LegacyRender2D.text(context, renderer, label,
                 getFinishedX() + 4, textY, textColor);
 
         String toggle = isExtended()

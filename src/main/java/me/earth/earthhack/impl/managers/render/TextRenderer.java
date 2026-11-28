@@ -53,13 +53,20 @@ public class TextRenderer implements Globals
 
     public float drawStringWithShadow(String text, float x, float y, int color)
     {
+        return drawStringWithShadow(context(), text, x, y, color);
+    }
+
+    /** Draws into a screen-owned DrawContext, keeping the custom font path. */
+    public float drawStringWithShadow(DrawContext context, String text,
+                                      float x, float y, int color)
+    {
         if (fontMod.isEnabled())
         {
-            return renderer.drawStringWithShadow(context(), text, x, y, color);
+            return renderer.drawStringWithShadow(context, text, x, y, color);
         }
 
-        context().drawTextWithShadow(mc.textRenderer, text,
-                (int) x, (int) y, color);
+        context.drawTextWithShadow(mc.textRenderer, text,
+                Math.round(x), Math.round(y), color);
         return mc.textRenderer.getWidth(text);
     }
 

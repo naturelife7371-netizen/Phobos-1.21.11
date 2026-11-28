@@ -1,7 +1,10 @@
 package me.earth.earthhack.client.gui.legacy;
 
+import me.earth.earthhack.impl.managers.Managers;
+import me.earth.earthhack.impl.util.render.RenderAdapter;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.util.Identifier;
 
 /**
  * 1.21.11 replacement for the archived Render2DUtil calls used by the ClickGUI.
@@ -9,6 +12,11 @@ import net.minecraft.client.gui.DrawContext;
  * ones used by the 1.12.2 client.
  */
 public final class LegacyRender2D {
+    private static final Identifier LEFT_EAR =
+            Identifier.of("earthhack", "textures/gui/left_ear.png");
+    private static final Identifier RIGHT_EAR =
+            Identifier.of("earthhack", "textures/gui/right_ear.png");
+
     private LegacyRender2D() { }
 
     public static boolean mouseWithinBounds(double mouseX, double mouseY,
@@ -30,8 +38,27 @@ public final class LegacyRender2D {
         if (context == null || endX <= startX || endY <= startY) {
             return;
         }
-        context.fill(Math.round(startX), Math.round(startY),
-                Math.round(endX), Math.round(endY), color);
+        int x1 = Math.round(startX);
+        int y1 = Math.round(startY);
+        // The archive drew 0.5F borders with floating point quads. Rounding
+        // both ends would erase them, so every non-empty span keeps 1 pixel.
+        int x2 = Math.max(x1 + 1, Math.round(endX));
+        int y2 = Math.max(y1 + 1, Math.round(endY));
+        context.fill(x1, y1, x2, y2, color);
+    }
+
+    /** Archive ModulesFrame/DescriptionFrame cat ears, tinted by the GUI colour. */
+    public static void catEars(DrawContext context, float x, float y, float width) {
+        if (context == null || !LegacyClickGuiConfig.catEars()) {
+            return;
+        }
+        int color = 0xFF000000 | (LegacyClickGuiConfig.accent() & 0xFFFFFF);
+        RenderAdapter.drawTexture(context, LEFT_EAR,
+                Math.round(x) - 8, Math.round(y) - 8,
+                0F, 0F, 20, 20, 20, 20, color);
+        RenderAdapter.drawTexture(context, RIGHT_EAR,
+                Math.round(x + width) - 12, Math.round(y) - 8,
+                0F, 0F, 20, 20, 20, 20, color);
     }
 
     public static void borderedRect(DrawContext context, float x, float y,
@@ -152,17 +179,19 @@ public final class LegacyRender2D {
 
     public static void text(DrawContext context, TextRenderer renderer,
                             String value, float x, float y, int color) {
-        if (context == null || renderer == null || value == null) {
+        if (context == null || value == null) {
             return;
         }
-        context.drawTextWithShadow(renderer, value, Math.round(x), Math.round(y), color);
+        // The archive used Managers.TEXT everywhere, so the custom font and
+        // its metrics are preserved instead of the vanilla TextRenderer.
+        Managers.TEXT.drawStringWithShadow(context, value, x, y, color);
     }
 
     public static int textWidth(TextRenderer renderer, String value) {
-        return renderer == null || value == null ? 0 : renderer.getWidth(value);
+        return value == null ? 0 : Managers.TEXT.getStringWidth(value);
     }
 
     public static int textHeight(TextRenderer renderer) {
-        return renderer == null ? 9 : renderer.fontHeight;
+        return Managers.TEXT.getStringHeightI();
     }
 }

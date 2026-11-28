@@ -68,6 +68,7 @@ public class LegacyModulesFrame extends LegacyFrame {
                            int mouseX, int mouseY, float partialTicks) {
         super.drawScreen(context, renderer, mouseX, mouseY, partialTicks);
         float scrollMaxHeight = screenHeight;
+        LegacyRender2D.catEars(context, getPosX(), getPosY(), getWidth());
         LegacyRender2D.rect(context, getPosX(), getPosY(),
                 getPosX() + getWidth(), getPosY() + getHeight(),
                 LegacyClickGuiConfig.accent());

@@ -1,24 +1,33 @@
 package me.earth.earthhack.client.gui;
 
-import me.earth.earthhack.api.module.Category;
+import me.earth.earthhack.api.cache.SettingCache;
 import me.earth.earthhack.api.module.Module;
+import me.earth.earthhack.api.module.util.Category;
+import me.earth.earthhack.api.setting.settings.BooleanSetting;
 import me.earth.earthhack.client.gui.legacy.LegacyClickGuiConfig;
 import me.earth.earthhack.client.gui.legacy.LegacyComponent;
 import me.earth.earthhack.client.gui.legacy.LegacyDescriptionFrame;
 import me.earth.earthhack.client.gui.legacy.LegacyFrame;
-import me.earth.earthhack.client.gui.legacy.LegacyModuleComponent;
 import me.earth.earthhack.client.gui.legacy.LegacyKeybindComponent;
+import me.earth.earthhack.client.gui.legacy.LegacyModuleComponent;
 import me.earth.earthhack.client.gui.legacy.LegacyModulesFrame;
 import me.earth.earthhack.impl.managers.Managers;
+import me.earth.earthhack.impl.managers.client.ModuleManager;
+import me.earth.earthhack.impl.modules.Caches;
+import me.earth.earthhack.impl.modules.client.commands.Commands;
+import me.earth.earthhack.impl.util.render.Render2DUtil;
+import me.earth.earthhack.pingbypass.modules.SyncModule;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.input.CharInput;
 import net.minecraft.client.input.KeyInput;
 import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
@@ -29,63 +38,105 @@ import java.util.List;
 public final class ClickGuiScreen extends Screen {
     private static final float FRAME_HEIGHT = 16F;
     private static final float FRAME_WIDTH = 110F;
+    private static final SettingCache<Boolean, BooleanSetting, Commands> BACK =
+            Caches.getSetting(Commands.class, BooleanSetting.class,
+                    "BackgroundGui", false);
+    private static final Identifier BLACK_PNG =
+            Identifier.of("earthhack", "textures/gui/black.png");
 
-    private final List<LegacyModulesFrame> categoryFrames = new ArrayList<>();
+    private final ModuleManager moduleManager;
+    private final Category[] categories;
+    private final boolean pingBypass;
+    private final boolean addDescriptionFrame;
     private final List<LegacyFrame> frames = new ArrayList<>();
     private final Screen parent;
     private LegacyDescriptionFrame description;
     private boolean catEars;
 
     public ClickGuiScreen(Screen parent) {
+        this(parent, Managers.MODULES, false, true);
+    }
+
+    public ClickGuiScreen(Screen parent, ModuleManager moduleManager,
+                          boolean pingBypass, boolean addDescriptionFrame) {
+        this(parent, moduleManager, Category.values(),
+                pingBypass, addDescriptionFrame);
+    }
+
+    public ClickGuiScreen(Screen parent, ModuleManager moduleManager,
+                          Category[] categories, boolean pingBypass,
+                          boolean addDescriptionFrame) {
         super(Text.literal("Earthhack ClickGUI"));
         this.parent = parent;
+        this.moduleManager = moduleManager == null ? Managers.MODULES : moduleManager;
+        this.categories = categories == null ? Category.values() : categories;
+        this.pingBypass = pingBypass;
+        this.addDescriptionFrame = addDescriptionFrame;
+    }
+
+    private void openSettings(Module module) {
+        // The archive only had inline settings. This screen is opt-in so the
+        // original interaction is the default.
+        if (LegacyClickGuiConfig.settingScreen() && client != null) {
+            client.setScreen(new SettingScreen(module, this));
+        }
     }
 
     @Override
     protected void init() {
         catEars = LegacyClickGuiConfig.catEars();
-        categoryFrames.clear();
         frames.clear();
 
         int x = catEars ? 14 : 2;
         int y = catEars ? 14 : 2;
-        int spacing = catEars ? 132 : 112;
 
-        for (Category category : Category.values()) {
-            List<Module> list = new ArrayList<>();
-            for (Module module : Managers.MODULES.getRegistered()) {
-                if (module != null && module.category() == category) {
-                    list.add(module);
-                }
-            }
-            if (list.isEmpty()) {
+        for (Category category : categories) {
+            List<Module> list = moduleManager.getModulesFromCategory(category);
+            if (list == null || list.isEmpty()) {
                 continue;
             }
-            list.sort(Comparator.comparing(Module::name));
+            list.sort(Comparator.comparing(Module::getName));
 
             LegacyModulesFrame frame = new LegacyModulesFrame(
                     category.name(), x, y, FRAME_WIDTH, FRAME_HEIGHT);
-            frame.settingsOpener(module -> {
-                if (client != null) {
-                    client.setScreen(new SettingScreen(module, this));
-                }
-            });
+            frame.settingsOpener(this::openSettings);
             frame.modules(list);
-            categoryFrames.add(frame);
             frames.add(frame);
 
             if (x + 220 >= width) {
                 x = catEars ? 14 : 2;
                 y += catEars ? 32 : 20;
             } else {
-                x += spacing;
+                x += catEars ? 132 : 112;
             }
         }
 
-        description = new LegacyDescriptionFrame(
-                x, y, LegacyClickGuiConfig.descriptionWidth(), FRAME_HEIGHT);
-        frames.add(description);
+        description = null;
+        if (addDescriptionFrame) {
+            description = new LegacyDescriptionFrame(
+                    x, y, LegacyClickGuiConfig.descriptionWidth(), FRAME_HEIGHT);
+            frames.add(description);
+        }
 
+        if (pingBypass) {
+            LegacyDescriptionFrame hint = new LegacyDescriptionFrame(
+                    "Info", x, y + 100,
+                    LegacyClickGuiConfig.descriptionWidth(), FRAME_HEIGHT);
+            hint.setDescription("You are editing the modules running on the "
+                    + "PingBypass server, not the ones which run here on your "
+                    + "client.");
+            frames.add(hint);
+
+            LegacyModulesFrame pbFrame = new LegacyModulesFrame(
+                    "PingBypass", x, y + 200, FRAME_WIDTH, FRAME_HEIGHT);
+            pbFrame.settingsOpener(this::openSettings);
+            pbFrame.modules(Collections.singletonList(new SyncModule()));
+            frames.add(pbFrame);
+        }
+
+        // Constructors assign active; the hovered component must always write
+        // into the real description frame, not the PingBypass info frame.
+        LegacyDescriptionFrame.active = description;
         for (LegacyFrame frame : frames) {
             frame.screenBounds(width, height);
             frame.init();
@@ -107,12 +158,17 @@ public final class ClickGuiScreen extends Screen {
     public void renderBackground(DrawContext context, int mouseX, int mouseY,
                                   float delta) {
         if (context == null || client == null || client.world != null) {
-            // In a world the archived ClickGUI left the world visible.
+            // The archived ClickGUI drew no background while in a world.
             return;
         }
-        // black.png is opaque black; the old vertex colour (64,64,64) was
-        // multiplied into it and therefore also rendered black.
-        context.fill(0, 0, width, height, 0xFF000000);
+        if (BACK.getValue()) {
+            super.renderBackground(context, mouseX, mouseY, delta);
+        } else {
+            // black.png is opaque black; the old vertex colour (64,64,64) was
+            // multiplied into it and therefore also rendered black.
+            context.drawTexturedQuad(
+                    BLACK_PNG, 0, 0, width, height, 0F, 0F, 1F, 1F);
+        }
     }
 
     @Override
@@ -120,24 +176,23 @@ public final class ClickGuiScreen extends Screen {
         if (context == null || width <= 0 || height <= 0 || frames.isEmpty()) {
             return;
         }
-        // This screen does not call super.render(), so it owns its background.
-        this.renderBackground(context, mouseX, mouseY, delta);
+        // Screen.renderWithTooltip() already called renderBackground() once.
+        refresh();
+        if (LegacyClickGuiConfig.blur() && client != null) {
+            Render2DUtil.drawBlurryRect(context, client.getWindow(),
+                    0F, 0F, (float) width, (float) height,
+                    LegacyClickGuiConfig.blurAmount(),
+                    LegacyClickGuiConfig.blurSize());
+        }
         for (LegacyFrame frame : frames) {
             frame.screenBounds(width, height);
         }
 
-        if (description != null) {
-            description.setDescription(null);
+        if (LegacyDescriptionFrame.active != null) {
+            LegacyDescriptionFrame.active.setDescription(null);
         }
-        for (LegacyModulesFrame frame : categoryFrames) {
-            Module hovered = frame.hoveredModule(mouseX, mouseY);
-            if (hovered != null && description != null) {
-                description.setDescription(hovered.description());
-            }
+        for (LegacyFrame frame : frames) {
             frame.drawScreen(context, textRenderer, mouseX, mouseY, delta);
-        }
-        if (description != null) {
-            description.drawScreen(context, textRenderer, mouseX, mouseY, delta);
         }
     }
 
@@ -146,7 +201,6 @@ public final class ClickGuiScreen extends Screen {
         if (frames.isEmpty()) {
             return super.mouseClicked(click, doubled);
         }
-        // Frames forward clicks to their own components, exactly as Click did.
         for (LegacyFrame frame : frames) {
             frame.mouseClicked(click);
         }

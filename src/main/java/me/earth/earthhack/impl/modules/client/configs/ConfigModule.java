@@ -1,5 +1,6 @@
 package me.earth.earthhack.impl.modules.client.configs;
 
+import me.earth.earthhack.api.module.util.Category;
 import me.earth.earthhack.client.gui.ClickGuiScreen;
 import me.earth.earthhack.impl.managers.Managers;
 import me.earth.earthhack.impl.modules.client.clickgui.ClickGui;
@@ -17,11 +18,12 @@ public class ConfigModule extends ClickGui {
 
     @Override
     protected Screen newClick() {
-        // The archive built a Click with a ConfigModuleManager here. The
-        // manager still registers the per-config modules; the ported screen
-        // itself reads the module list from the client bootstrap.
-        new ConfigModuleManager(Managers.CONFIG);
-        return new ClickGuiScreen(screen);
+        // The archive built a Click with a ConfigModuleManager and no
+        // description frame. Keep both behaviours.
+        ConfigModuleManager moduleManager = new ConfigModuleManager(Managers.CONFIG);
+        return new ClickGuiScreen(screen, moduleManager,
+                moduleManager.getCategories().toArray(new Category[0]),
+                false, false);
     }
 
 }
