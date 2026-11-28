@@ -37,6 +37,11 @@ public abstract class FramebufferShader extends Shader
         }
 
         framebuffer = setupFrameBuffer(framebuffer);
+        // The archive rendered the hand into the offscreen target; the port
+        // previously drew it straight into the main framebuffer and then
+        // composited stale target contents over the world.
+        framebuffer.clear();
+        framebuffer.bind();
         entityShadows = mc.options.getEntityShadows().getValue();
         mc.options.getEntityShadows().setValue(false);
         ((IEntityRenderer) mc.gameRenderer)
@@ -46,6 +51,12 @@ public abstract class FramebufferShader extends Shader
     public void stopDraw(final Color color, final float radius,
                          final float quality, Runnable... shaderOps)
     {
+        // Original: mc.getFramebuffer().bindFramebuffer(true). The composite
+        // has to land on the main target, never on the off-screen target.
+        if (framebuffer != null)
+        {
+            framebuffer.unbind();
+        }
         mc.options.getEntityShadows().setValue(entityShadows);
 
         red = color.getRed() / 255F;
@@ -63,6 +74,11 @@ public abstract class FramebufferShader extends Shader
         startShader();
         drawFramebuffer(framebuffer);
         stopShader();
+
+        if (framebuffer != null)
+        {
+            framebuffer.unbind();
+        }
 
         if (RenderAdapter.worldEvent() != null)
         {
