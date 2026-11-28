@@ -190,7 +190,7 @@ public final class SettingScreen extends Screen {
         }
         if (click.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
             close();
-            return true;
+            return false;
         }
         if (click.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT
                 && LegacyRender2D.mouseWithinBounds(click.x(), click.y(),
@@ -201,7 +201,8 @@ public final class SettingScreen extends Screen {
                     component.mouseClicked(click);
                 }
             }
-            return true;
+            // Returning true would stop 1.21.11 from delivering mouseReleased.
+            return false;
         }
         return super.mouseClicked(click, doubled);
     }
@@ -222,7 +223,7 @@ public final class SettingScreen extends Screen {
         if (LegacyRender2D.mouseWithinBounds(mouseX, mouseY,
                 panelX, panelY + HEADER_HEIGHT, panelWidth,
                 panelHeight - HEADER_HEIGHT)) {
-            scrollY += (int) verticalAmount * ROW_HEIGHT;
+            scrollY += (int) Math.signum(verticalAmount) * ROW_HEIGHT;
             clampScroll();
             return true;
         }

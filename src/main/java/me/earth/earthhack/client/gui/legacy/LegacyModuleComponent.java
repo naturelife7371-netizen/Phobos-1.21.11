@@ -179,11 +179,12 @@ public final class LegacyModuleComponent extends LegacyComponent {
     @Override
     public void keyTyped(KeyInput input) {
         super.keyTyped(input);
-        if (!isExtended()) {
-            return;
-        }
         for (LegacyComponent component : components) {
-            if (isSettingVisible(component)) {
+            // A BIND row can be waiting for input even while the module body
+            // is collapsed; only that row must still receive the key.
+            boolean bindWaiting = component instanceof LegacyKeybindComponent
+                    && ((LegacyKeybindComponent) component).isBinding();
+            if ((isExtended() && isSettingVisible(component)) || bindWaiting) {
                 component.keyTyped(input);
             }
         }

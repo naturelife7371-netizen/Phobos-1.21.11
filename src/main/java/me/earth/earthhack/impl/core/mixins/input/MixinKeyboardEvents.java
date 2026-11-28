@@ -40,6 +40,11 @@ public abstract class MixinKeyboardEvents
         // Posting the legacy event first would let KeyBoardManager toggle the
         // module on the same key, which can replace the screen before the
         // vanilla callback writes the bind.
+        // OS key repeat is not a new physical press; posting it would toggle
+        // toggle-mode modules several times from one held key.
+        if (action == GLFW.GLFW_REPEAT) {
+            return;
+        }
         Screen screen = MinecraftClient.getInstance().currentScreen;
         if ((screen instanceof SettingScreen
                 && ((SettingScreen) screen).isListeningForInput())
@@ -47,7 +52,7 @@ public abstract class MixinKeyboardEvents
                 && ((ClickGuiScreen) screen).isListeningForInput())) {
             return;
         }
-        boolean state = action != GLFW.GLFW_RELEASE;
+        boolean state = action == GLFW.GLFW_PRESS;
         Bus.EVENT_BUS.post(new KeyboardEvent(state, input.key(), lastCharacter));
     }
 

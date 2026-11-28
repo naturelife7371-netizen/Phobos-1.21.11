@@ -470,7 +470,10 @@ public final class ModernShader implements AutoCloseable
     private void upload()
     {
         ByteBuffer upload = values.duplicate();
-        upload.flip();
+        // duplicate() shares the bytes but not position/limit. values.position()
+        // stays 0 while write() advances only its duplicate, so flip() would
+        // upload 0 bytes and leave the GLSL UBO stale. Send the full block.
+        upload.clear();
         RenderSystem.getDevice().createCommandEncoder()
                 .writeToBuffer(uniformBuffer.slice(), upload);
     }

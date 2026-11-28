@@ -76,8 +76,7 @@ public final class ClickGuiScreen extends Screen {
 
     private void openSettings(Module module) {
         // Right-clicking a module row opens its settings panel. Resetting here
-        // keeps a drag or a pending bind from surviving the screen change; the
-        // release of this click will be delivered to the new screen instead.
+        // keeps a drag or a pending bind from surviving the screen change.
         for (LegacyFrame frame : frames) {
             frame.setDragging(false);
             resetInputs(frame.getComponents());
@@ -212,7 +211,9 @@ public final class ClickGuiScreen extends Screen {
         if (LegacyClickGuiConfig.catEars() != catEars) {
             init();
         }
-        return true;
+        // 1.21.11 skips mouseReleased entirely when mouseClicked returns true.
+        // The legacy components need their release, so let it through.
+        return false;
     }
 
     @Override
@@ -229,7 +230,7 @@ public final class ClickGuiScreen extends Screen {
         for (LegacyFrame frame : frames) {
             if (frame instanceof LegacyModulesFrame) {
                 ((LegacyModulesFrame) frame).scroll(
-                        (int) verticalAmount, mouseX, mouseY);
+                        (int) Math.signum(verticalAmount), mouseX, mouseY);
             }
         }
         return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
