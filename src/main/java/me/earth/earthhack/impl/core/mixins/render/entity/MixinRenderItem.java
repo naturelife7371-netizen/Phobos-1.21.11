@@ -61,11 +61,11 @@ public abstract class MixinRenderItem implements IRenderItem
 
         TextureLoader.ensure(RESOURCE);
         TextureLoader.ensure(Identifier.ofVanilla(
-                "textures/misc/enchanted_item_glint.png"));
+                "textures/misc/enchanted_glint_item.png"));
         RenderLayer layer = ITEM_CHAMS.isEnabled()
             ? RenderLayers.entityCutoutNoCull(RESOURCE)
             : RenderLayers.entityCutoutNoCull(
-                Identifier.ofVanilla("textures/misc/enchanted_item_glint.png"));
+                Identifier.ofVanilla("textures/misc/enchanted_glint_item.png"));
         ItemRenderer.renderItem(ItemDisplayContext.GUI,
                                 ModelRenderBridge.matrices(),
                                 provider,
