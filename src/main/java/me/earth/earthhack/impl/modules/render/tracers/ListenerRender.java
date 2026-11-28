@@ -34,7 +34,17 @@ final class ListenerRender extends ModuleListener<Tracers, Render3DEvent>
     @Override
     public void invoke(Render3DEvent event)
     {
+        if (mc.world == null || mc.player == null)
+        {
+            return;
+        }
+
         Entity renderEntity = mc.getCameraEntity() == null ? mc.player : mc.getCameraEntity();
+        if (renderEntity == null)
+        {
+            return;
+        }
+
         int i = 0;
         for (Entity entity : module.sorted)
         {

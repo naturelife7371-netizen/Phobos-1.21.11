@@ -11,13 +11,9 @@ import net.minecraft.client.util.InputUtil;
 import net.minecraft.client.util.Window;
 import org.lwjgl.glfw.GLFW;
 
-import java.util.HashMap;
-import java.util.Map;
-
 /** Fabric 1.21.11 client entrypoint for the clean 1.12.2 port. */
 public final class EarthHackClient implements ClientModInitializer {
     private static boolean previousGuiKey;
-    private static final Map<Integer, Boolean> PREVIOUS = new HashMap<>();
 
     @Override
     public void onInitializeClient() {
@@ -45,18 +41,9 @@ public final class EarthHackClient implements ClientModInitializer {
                 clickGui.toggle();
             }
             previousGuiKey = guiKey;
-
-            for (Module module : Managers.MODULES.getRegistered()) {
-                int key = module.key();
-                if (key < 0) {
-                    continue;
-                }
-                boolean down = InputUtil.isKeyPressed(window, key);
-                if (down && !Boolean.TRUE.equals(PREVIOUS.get(key))) {
-                    module.toggle();
-                }
-                PREVIOUS.put(key, down);
-            }
+            // All configured binds are handled once by KeyBoardManager via the
+            // KeyboardEvent mixin. Polling them here as well toggled a module
+            // twice for a single key press (open then immediately close).
         });
     }
 }

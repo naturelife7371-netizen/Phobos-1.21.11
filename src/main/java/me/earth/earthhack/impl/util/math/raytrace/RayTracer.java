@@ -1,7 +1,5 @@
 package me.earth.earthhack.impl.util.math.raytrace;
 
-import com.google.common.base.Predicate;
-import com.google.common.base.Predicates;
 import me.earth.earthhack.api.util.interfaces.Globals;
 import me.earth.earthhack.impl.managers.Managers;
 import me.earth.earthhack.impl.managers.minecraft.movement.PositionManager;
@@ -22,6 +20,7 @@ import net.minecraft.world.World;
 
 import java.util.List;
 import java.util.function.BiPredicate;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
@@ -86,7 +85,7 @@ public class RayTracer implements Globals
 
         Predicate<Entity> predicate = entityCheck == null
                 ? PREDICATE
-                : Predicates.and(PREDICATE, entityCheck);
+                : PREDICATE.and(entityCheck);
 
         if (mc.isOnThread())
         {

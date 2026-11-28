@@ -4,6 +4,7 @@ import me.earth.earthhack.impl.event.events.network.PacketEvent;
 import me.earth.earthhack.impl.event.listeners.ModuleListener;
 import me.earth.earthhack.impl.modules.movement.packetfly.util.Mode;
 import me.earth.earthhack.impl.modules.movement.packetfly.util.TimeVec;
+import me.earth.earthhack.impl.util.network.PacketUtil;
 import net.minecraft.client.gui.screen.multiplayer.ConnectScreen;
 import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
 import net.minecraft.util.math.BlockPos;
@@ -48,6 +49,10 @@ final class ListenerPosLook extends
         if (module.answer.getValue())
         {
             event.setCancelled(true);
+            // The vanilla handler is skipped by the cancellation, so apply
+            // the teleport locally and send the ack without rotating.
+            mc.execute(() ->
+                    PacketUtil.handlePosLook(packet, mc.player, true, false));
             return;
         }
 

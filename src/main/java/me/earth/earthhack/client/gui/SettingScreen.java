@@ -9,7 +9,9 @@ import me.earth.earthhack.client.gui.legacy.LegacyComponent;
 import me.earth.earthhack.client.gui.legacy.LegacyComponentFactory;
 import me.earth.earthhack.client.gui.legacy.LegacyKeybindComponent;
 import me.earth.earthhack.client.gui.legacy.LegacyRender2D;
+import me.earth.earthhack.client.gui.legacy.LegacySettingComponent;
 import me.earth.earthhack.client.gui.legacy.LegacyStringComponent;
+import me.earth.earthhack.client.gui.legacy.visibility.Visibilities;
 import me.earth.earthhack.impl.modules.Caches;
 import me.earth.earthhack.impl.modules.client.commands.Commands;
 import me.earth.earthhack.impl.util.render.Render2DUtil;
@@ -61,10 +63,9 @@ public final class SettingScreen extends Screen {
         panelY = Math.max(12, height / 5F);
 
         if (module != null) {
-            float offsetY = HEADER_HEIGHT;
             for (Setting<?> setting : module.settings()) {
                 LegacyComponent component = LegacyComponentFactory.create(setting,
-                        panelX, panelY, 0, offsetY, panelWidth, ROW_HEIGHT);
+                        panelX, panelY, 0, 0, panelWidth, ROW_HEIGHT);
                 if (component == null) {
                     continue;
                 }
@@ -72,31 +73,47 @@ public final class SettingScreen extends Screen {
                     ((LegacyKeybindComponent) component).keyWriter(module::key);
                 }
                 components.add(component);
-                offsetY += ROW_HEIGHT;
             }
-            panelHeight = offsetY + 2F;
-        } else {
-            panelHeight = HEADER_HEIGHT + 2F;
         }
         scrollY = 0;
-        layout();
+        clampScroll();
+    }
+
+    private boolean isVisible(LegacyComponent component) {
+        return component instanceof LegacySettingComponent
+                && Visibilities.VISIBILITY_MANAGER.isVisible(
+                        ((LegacySettingComponent<?, ?>) component).getSetting());
     }
 
     private void layout() {
+        float offsetY = HEADER_HEIGHT;
         for (LegacyComponent component : components) {
+            if (!isVisible(component)) {
+                continue;
+            }
+            component.setOffsetY(offsetY);
             component.moved(panelX, panelY + scrollY);
+            offsetY += ROW_HEIGHT;
         }
+        panelHeight = offsetY + 2F;
     }
 
     private void clampScroll() {
         float visible = Math.max(ROW_HEIGHT, height - panelY - HEADER_HEIGHT - 18F);
-        float content = components.size() * ROW_HEIGHT;
+        float content = visibleCount() * ROW_HEIGHT;
         int min = content > visible ? (int) (visible - content) : 0;
-        int next = LegacyRender2D.clampInt(scrollY, min, 0);
-        if (next != scrollY) {
-            scrollY = next;
-            layout();
+        scrollY = LegacyRender2D.clampInt(scrollY, min, 0);
+        layout();
+    }
+
+    private int visibleCount() {
+        int count = 0;
+        for (LegacyComponent component : components) {
+            if (isVisible(component)) {
+                count++;
+            }
         }
+        return count;
     }
 
     @Override
@@ -145,7 +162,9 @@ public final class SettingScreen extends Screen {
         context.enableScissor(left + 1, top + Math.round(HEADER_HEIGHT),
                 right - 1, Math.min(height, bottom));
         for (LegacyComponent component : components) {
-            component.drawScreen(context, textRenderer, mouseX, mouseY, delta);
+            if (isVisible(component)) {
+                component.drawScreen(context, textRenderer, mouseX, mouseY, delta);
+            }
         }
         context.disableScissor();
 
@@ -178,7 +197,9 @@ public final class SettingScreen extends Screen {
                         panelX, panelY + HEADER_HEIGHT, panelWidth,
                         panelHeight - HEADER_HEIGHT)) {
             for (LegacyComponent component : components) {
-                component.mouseClicked(click);
+                if (isVisible(component)) {
+                    component.mouseClicked(click);
+                }
             }
             return true;
         }
@@ -187,8 +208,10 @@ public final class SettingScreen extends Screen {
 
     @Override
     public boolean mouseReleased(Click click) {
-        if (components != null) {
-            components.forEach(component -> component.mouseReleased(click));
+        for (LegacyComponent component : components) {
+            if (isVisible(component)) {
+                component.mouseReleased(click);
+            }
         }
         return super.mouseReleased(click);
     }
@@ -209,18 +232,18 @@ public final class SettingScreen extends Screen {
     @Override
     public boolean keyPressed(KeyInput input) {
         int key = input.getKeycode();
-        if (isListening()) {
-            for (LegacyComponent component : components) {
+        boolean listening = isListening();
+        for (LegacyComponent component : components) {
+            if (isVisible(component)) {
                 component.keyTyped(input);
             }
+        }
+        if (listening) {
             return true;
         }
         if (key == GLFW.GLFW_KEY_ESCAPE) {
             close();
             return true;
-        }
-        for (LegacyComponent component : components) {
-            component.keyTyped(input);
         }
         return super.keyPressed(input);
     }
@@ -228,13 +251,22 @@ public final class SettingScreen extends Screen {
     @Override
     public boolean charTyped(CharInput input) {
         for (LegacyComponent component : components) {
-            component.charTyped(input);
+            if (isVisible(component)) {
+                component.charTyped(input);
+            }
         }
         return super.charTyped(input);
     }
 
+    public boolean isListeningForInput() {
+        return isListening();
+    }
+
     private boolean isListening() {
         for (LegacyComponent component : components) {
+            if (!isVisible(component)) {
+                continue;
+            }
             if (component instanceof LegacyKeybindComponent
                     && ((LegacyKeybindComponent) component).isBinding()) {
                 return true;

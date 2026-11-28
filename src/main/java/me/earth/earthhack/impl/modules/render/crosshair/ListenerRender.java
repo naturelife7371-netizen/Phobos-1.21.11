@@ -19,6 +19,10 @@ final class ListenerRender extends ModuleListener<Crosshair, Render2DEvent> {
 
     @Override
     public void invoke(Render2DEvent event) {
+        if (mc.player == null) {
+            return;
+        }
+
         final int screenMiddleX = event.getResolution().getScaledWidth() / 2;
         final int screenMiddleY = event.getResolution().getScaledHeight() / 2;
         final float width = module.width.getValue();

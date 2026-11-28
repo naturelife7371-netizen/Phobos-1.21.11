@@ -139,6 +139,10 @@ public class RenderUtil implements Globals
         VertexConsumer consumer = RenderAdapter.lines(
                 RenderAdapter.lineWidth(), true);
         MatrixStack.Entry entry = RenderAdapter.matrixEntry();
+        if (consumer == null || entry == null)
+        {
+            return;
+        }
         int color = RenderAdapter.color();
         float width = RenderAdapter.lineWidth();
 
@@ -154,6 +158,10 @@ public class RenderUtil implements Globals
         }
         VertexConsumer consumer = RenderAdapter.filled();
         MatrixStack.Entry entry = RenderAdapter.matrixEntry();
+        if (consumer == null || entry == null)
+        {
+            return;
+        }
         RenderAdapter.boxQuads(consumer, entry, boundingBox.minX,
                 boundingBox.minY, boundingBox.minZ, boundingBox.maxX,
                 boundingBox.maxY, boundingBox.maxZ, RenderAdapter.color());
@@ -258,6 +266,10 @@ public class RenderUtil implements Globals
         VertexConsumer consumer = RenderAdapter.lines(
                 RenderAdapter.lineWidth(), true);
         MatrixStack.Entry entry = RenderAdapter.matrixEntry();
+        if (consumer == null || entry == null)
+        {
+            return;
+        }
         int color = RenderAdapter.color();
         float width = RenderAdapter.lineWidth();
 

@@ -45,8 +45,14 @@ final class ListenerTick extends ModuleListener<NoSlowDown, TickEvent>
                     && Managers.ACTION.isSprinting()
                     && module.sneakPacket.getValue())
             {
+                // 1.21 has no STOP_SPRINTING action; replay the current input
+                // with sprint disabled instead of clearing every key.
+                PlayerInput input = mc.player.input.playerInput;
                 mc.player.networkHandler.sendPacket(
-                    new PlayerInputC2SPacket(PlayerInput.DEFAULT));
+                    new PlayerInputC2SPacket(new PlayerInput(
+                            input.forward(), input.backward(),
+                            input.left(), input.right(),
+                            input.jump(), input.sneak(), false)));
             }
 
             if (((IEntity) mc.player).inWeb()

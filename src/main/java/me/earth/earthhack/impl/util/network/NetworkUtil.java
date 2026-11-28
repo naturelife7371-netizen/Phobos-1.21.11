@@ -85,6 +85,13 @@ public class NetworkUtil implements Globals
             return false;
         }
 
+        // The player (and its handler) can disappear while an asynchronous
+        // fake-player packet is being delivered.
+        if (mc.player == null || mc.player.networkHandler == null)
+        {
+            return false;
+        }
+
         packet.apply(mc.player.networkHandler);
 
         for (Runnable runnable : e.getPostEvents())

@@ -77,13 +77,21 @@ public class LoginHandler extends BaseNetHandler
     public void onDisconnected(DisconnectionInfo info)
     {
         LOGGER.info("{} lost connection: {}", this.getConnectionInfo(), info.reason().getString());
+        this.currentLoginState = LoginState.HELLO;
+        this.loginGameProfile = null;
         PingBypass.setConnected(false);
+        PingBypass.setStay(false);
     }
 
     @Override
     public void onHello(LoginHelloC2SPacket packetIn)
     {
         validate(this.currentLoginState == LoginHandler.LoginState.HELLO, "Unexpected hello packet");
+        if (packetIn.profileId() == null || packetIn.name() == null || packetIn.name().isEmpty()) {
+            this.disconnect(Text.literal("Invalid login profile!"));
+            return;
+        }
+
         this.loginGameProfile = new GameProfile(packetIn.profileId(), packetIn.name());
 
         this.currentLoginState = LoginHandler.LoginState.KEY;
@@ -136,6 +144,11 @@ public class LoginHandler extends BaseNetHandler
     @SuppressWarnings("unchecked")
     public void tryAcceptPlayer()
     {
+        if (this.loginGameProfile == null) {
+            this.disconnect(Text.literal("Missing login profile!"));
+            return;
+        }
+
         if (this.loginGameProfile.name() == null
             || this.loginGameProfile.name().isEmpty()
             || this.loginGameProfile.id() == null)
@@ -157,11 +170,12 @@ public class LoginHandler extends BaseNetHandler
                 new GameProfile(player.getUuid(), player.getName().getString())));
         } else {
             Session session = mc.getSession();
-            //noinspection ConstantConditions
-            if (session != null) {
+            if (session != null && session.getUuidOrNull() != null
+                && session.getUsername() != null && !session.getUsername().isEmpty()) {
                 this.networkManager.send(new LoginSuccessS2CPacket(
                     new GameProfile(session.getUuidOrNull(), session.getUsername())));
             } else {
+                // authlib 7 rejects null profile fields, never pass them on.
                 this.networkManager.send(new LoginSuccessS2CPacket(this.loginGameProfile));
             }
         }
@@ -191,8 +205,10 @@ public class LoginHandler extends BaseNetHandler
 
     protected GameProfile getOfflineProfile(GameProfile original)
     {
-        UUID uuid = UUID.nameUUIDFromBytes(("OfflinePlayer:" + original.name()).getBytes(StandardCharsets.UTF_8));
-        return new GameProfile(uuid, original.name());
+        String name = original != null && original.name() != null
+            ? original.name() : "PingBypass";
+        UUID uuid = UUID.nameUUIDFromBytes(("OfflinePlayer:" + name).getBytes(StandardCharsets.UTF_8));
+        return new GameProfile(uuid, name);
     }
 
     enum LoginState

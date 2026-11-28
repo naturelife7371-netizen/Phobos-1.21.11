@@ -29,6 +29,7 @@ import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.screen.ScreenHandler;
 import net.minecraft.network.ClientConnection;
 import net.minecraft.network.DisconnectionInfo;
+import net.minecraft.network.PacketByteBuf;
 import net.minecraft.network.RegistryByteBuf;
 import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.c2s.common.CustomPayloadC2SPacket;
@@ -92,16 +93,33 @@ public class PbNetHandler extends BaseNetHandler
     @Override
     public void onCustomPayload(CustomPayloadC2SPacket packetIn) {
         if ("PingBypass".equalsIgnoreCase(PbCustomPayload.getChannelName(packetIn))) {
-            factory.handle(PbCustomPayload.getBuffer(packetIn), networkManager);
+            PacketByteBuf buffer = PbCustomPayload.getBuffer(packetIn);
+            try {
+                factory.handle(buffer, networkManager);
+            } finally {
+                // The codec copies the incoming data into a buffer owned by
+                // the payload, so we have to release it after handling.
+                buffer.release();
+            }
         } else {
-            this.handle(packetIn);
+            PacketByteBuf buffer = PbCustomPayload.getBuffer(packetIn);
+            try {
+                this.handle(packetIn);
+            } finally {
+                // Non PingBypass channels only get a synthetic copy here.
+                buffer.release();
+            }
         }
     }
 
     @Override
     public void onCloseHandledScreen(CloseHandledScreenC2SPacket packetIn) {
         this.handle(packetIn);
-        mc.execute(() -> mc.player.closeHandledScreen());
+        mc.execute(() -> {
+            if (mc.player != null) {
+                mc.player.closeHandledScreen();
+            }
+        });
     }
 
     @Override

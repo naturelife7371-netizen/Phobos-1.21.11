@@ -28,11 +28,14 @@ public abstract class Shader implements Globals
         this.modernShader = ModernShader.create(fragmentShader, source);
     }
 
+    private boolean pushedMatrix;
+
     public void startShader()
     {
-        if (RenderAdapter.worldEvent() != null)
+        if (RenderAdapter.worldEvent() != null && RenderAdapter.matrices() != null)
         {
             RenderAdapter.matrices().push();
+            pushedMatrix = true;
         }
         if (uniformsMap.isEmpty())
         {
@@ -43,10 +46,11 @@ public abstract class Shader implements Globals
 
     public void stopShader()
     {
-        if (RenderAdapter.worldEvent() != null)
+        if (pushedMatrix && RenderAdapter.matrices() != null)
         {
             RenderAdapter.matrices().pop();
         }
+        pushedMatrix = false;
     }
 
     public abstract void setupUniforms();

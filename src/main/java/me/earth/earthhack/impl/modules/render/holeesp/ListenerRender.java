@@ -19,6 +19,11 @@ final class ListenerRender extends ModuleListener<HoleESP, Render3DEvent>
     @Override
     public void invoke(Render3DEvent event)
     {
+        if (mc.world == null || mc.player == null)
+        {
+            return;
+        }
+
         if (module.mode.getValue() == HoleESP.CalcMode.Invalidation)
         {
             module.renderListNew(module.invalidationHoleManager.get1x1Unsafe(),

@@ -75,7 +75,13 @@ public final class ClickGuiScreen extends Screen {
     }
 
     private void openSettings(Module module) {
-        // Right-clicking a module row opens its settings panel.
+        // Right-clicking a module row opens its settings panel. Resetting here
+        // keeps a drag or a pending bind from surviving the screen change; the
+        // release of this click will be delivered to the new screen instead.
+        for (LegacyFrame frame : frames) {
+            frame.setDragging(false);
+            resetInputs(frame.getComponents());
+        }
         if (client != null) {
             client.setScreen(new SettingScreen(module, this));
         }
@@ -253,6 +259,10 @@ public final class ClickGuiScreen extends Screen {
             frame.charTyped(input);
         }
         return super.charTyped(input);
+    }
+
+    public boolean isListeningForInput() {
+        return isBinding();
     }
 
     private boolean isBinding() {

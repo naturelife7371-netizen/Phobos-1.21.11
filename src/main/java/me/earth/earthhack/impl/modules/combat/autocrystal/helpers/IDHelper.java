@@ -40,18 +40,13 @@ public class IDHelper extends SubscriberImpl implements Globals
     public IDHelper(Setting<Boolean> basePlaceOnly)
     {
         this.basePlaceOnly = basePlaceOnly;
-        this.listeners.add(new ReceiveListener<>(EntitySpawnS2CPacket.class,
-            event -> checkID(event.getPacket().getEntityId())));
-        this.listeners.add(new ReceiveListener<>(EntitySpawnS2CPacket.class,
-            event -> checkID(event.getPacket().getEntityId())));
+        // 1.21.11 uses a single spawn packet; the archive needed one listener
+        // per legacy spawn type. Keeping duplicates would run checkID four
+        // times for every entity spawn.
         this.listeners.add(new ReceiveListener<>(EntitySpawnS2CPacket.class,
             event -> checkID(event.getPacket().getEntityId())));
         this.listeners.add(new ReceiveListener<>(WorldEventS2CPacket.class,
             event -> checkID(event.getPacket().getEventId())));
-        this.listeners.add(new ReceiveListener<>(EntitySpawnS2CPacket.class,
-            event -> checkID(event.getPacket().getEntityId())));
-        this.listeners.add(new ReceiveListener<>(EntitySpawnS2CPacket.class,
-            event -> checkID(event.getPacket().getEntityId())));
     }
 
     public int getHighestID()

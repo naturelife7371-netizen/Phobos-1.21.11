@@ -130,6 +130,7 @@ public class PacketFly extends Module
         if (mc.player == null)
         {
             this.disable();
+            return;
         }
 
         // teleportID.set(Managers.POSITION.getTeleportID());

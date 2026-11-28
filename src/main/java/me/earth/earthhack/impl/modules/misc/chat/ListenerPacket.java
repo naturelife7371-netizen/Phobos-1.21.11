@@ -28,8 +28,8 @@ final class ListenerPacket extends
                     ? content
                     : Text.literal(event.getPacket().body().content()))
                     .getString()
-                    .replaceAll("\r", "\\r")
-                    .replaceAll("\n", "\\n"));
+                    .replaceAll("\r", "\\\\r")
+                    .replaceAll("\n", "\\\\n"));
         }
     }
 

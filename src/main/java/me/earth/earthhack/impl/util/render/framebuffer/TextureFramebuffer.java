@@ -42,6 +42,12 @@ public class TextureFramebuffer
 
     public void clear()
     {
+        if (framebuffer == null
+                || framebuffer.getColorAttachment() == null
+                || framebuffer.getColorAttachment().isClosed())
+        {
+            return;
+        }
         RenderSystem.getDevice().createCommandEncoder()
                 .clearColorAndDepthTextures(framebuffer.getColorAttachment(),
                         0, framebuffer.getDepthAttachment(), 1.0D);
@@ -49,6 +55,12 @@ public class TextureFramebuffer
 
     public void clearDepth(double depth)
     {
+        if (framebuffer == null
+                || framebuffer.getDepthAttachment() == null
+                || framebuffer.getDepthAttachment().isClosed())
+        {
+            return;
+        }
         RenderSystem.getDevice().createCommandEncoder()
                 .clearDepthTexture(framebuffer.getDepthAttachment(), depth);
     }
@@ -59,6 +71,12 @@ public class TextureFramebuffer
         // aspect is cleared with the depth attachment by the backend, so the
         // region clear is preserved and the legacy value is intentionally
         // ignored by the modern API.
+        if (framebuffer == null
+                || framebuffer.getColorAttachment() == null
+                || framebuffer.getColorAttachment().isClosed())
+        {
+            return;
+        }
         RenderSystem.getDevice().createCommandEncoder()
                 .clearColorAndDepthTextures(framebuffer.getColorAttachment(), 0,
                         framebuffer.getDepthAttachment(), 1.0D,
@@ -75,6 +93,12 @@ public class TextureFramebuffer
         // has to be restored; doing so leaked this framebuffer into vanilla
         // draws after the pass had ended.
         if (bound)
+        {
+            return;
+        }
+        if (framebuffer == null
+                || framebuffer.getColorAttachment() == null
+                || framebuffer.getColorAttachment().isClosed())
         {
             return;
         }
@@ -122,7 +146,8 @@ public class TextureFramebuffer
 
     public int getTexture()
     {
-        if (!(framebuffer.getColorAttachment() instanceof GlTexture texture))
+        if (framebuffer == null
+                || !(framebuffer.getColorAttachment() instanceof GlTexture texture))
         {
             return -1;
         }
@@ -131,7 +156,8 @@ public class TextureFramebuffer
 
     public int getFBO()
     {
-        if (!(RenderSystem.getDevice() instanceof GlBackend backend)
+        if (framebuffer == null
+                || !(RenderSystem.getDevice() instanceof GlBackend backend)
                 || !(framebuffer.getColorAttachment() instanceof GlTexture texture))
         {
             return -1;
@@ -148,11 +174,11 @@ public class TextureFramebuffer
 
     public GpuTextureView getColorAttachmentView()
     {
-        return framebuffer.getColorAttachmentView();
+        return framebuffer == null ? null : framebuffer.getColorAttachmentView();
     }
 
     public GpuTextureView getDepthAttachmentView()
     {
-        return framebuffer.getDepthAttachmentView();
+        return framebuffer == null ? null : framebuffer.getDepthAttachmentView();
     }
 }

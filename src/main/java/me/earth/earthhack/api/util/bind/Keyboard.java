@@ -17,7 +17,11 @@ public class Keyboard {
     private static Field[] keyFields() {
         java.util.List<Field> fields = new java.util.ArrayList<>();
         for (Field field : GLFW.class.getFields()) {
-            if (field.getName().startsWith("GLFW_KEY_")) {
+            String name = field.getName();
+            // GLFW_KEY_LAST is an alias of GLFW_KEY_MENU, not a key itself.
+            if (name.startsWith("GLFW_KEY_")
+                    && !"GLFW_KEY_UNKNOWN".equals(name)
+                    && !"GLFW_KEY_LAST".equals(name)) {
                 fields.add(field);
             }
         }
@@ -32,10 +36,10 @@ public class Keyboard {
         if (key < 0) {
             return "NONE";
         }
-        String name = GLFW.glfwGetKeyName(key, 0);
-        if (name != null && !name.isEmpty()) {
-            return name.toUpperCase(java.util.Locale.ROOT);
-        }
+
+        // GLFW's printable names are not unique (KP_1 and 1 are both "1") and
+        // are not parsable for keys such as SPACE or MINUS. Binds are saved and
+        // loaded through this name, so always use the GLFW constant name.
         for (Field field : FIELDS) {
             try {
                 if (field.getInt(null) == key) {

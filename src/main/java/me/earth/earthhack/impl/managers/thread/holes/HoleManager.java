@@ -251,7 +251,10 @@ public class HoleManager extends SubscriberImpl implements Globals, IHoleManager
      */
     public boolean register(HoleObserver observer)
     {
-        observers.add(observer);
+        if (!observers.add(observer))
+        {
+            return false;
+        }
 
         if (observers.size() == 1)
         {

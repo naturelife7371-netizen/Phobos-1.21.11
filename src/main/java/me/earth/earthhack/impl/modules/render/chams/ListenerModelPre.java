@@ -68,26 +68,29 @@ final class ListenerModelPre extends ModuleListener<Chams, ModelRenderEvent.Pre>
                 && module.imageShader != null) {
             event.setCancelled(true);
             GlShader imageShader = module.imageShader;
-            imageShader.bind();
-            imageShader.set("sampler", 0);
-            imageShader.set("overlaySampler", 0);
-            imageShader.set("mixFactor", module.mixFactor.getValue());
-            imageShader.set("alpha", module.getAlpha());
-            imageShader.set("imageX", 0.0F);
-            imageShader.set("imageY", 0.0F);
-            imageShader.set("imageWidth", (float) mc.getWindow().getFramebufferWidth());
-            imageShader.set("imageHeight", (float) mc.getWindow().getFramebufferHeight());
-            imageShader.set("imageDimensions", new Vector4f(
-                    0.0F, 0.0F,
-                    mc.getWindow().getFramebufferWidth(),
-                    mc.getWindow().getFramebufferHeight()));
             boolean shadows = mc.options.getEntityShadows().getValue();
-            mc.options.getEntityShadows().setValue(false);
-            module.renderLayers = false;
-            render(event, module.getVisibleColor(event.getEntity()), true);
-            module.renderLayers = true;
-            mc.options.getEntityShadows().setValue(shadows);
-            imageShader.unbind();
+            try {
+                imageShader.bind();
+                imageShader.set("sampler", 0);
+                imageShader.set("overlaySampler", 0);
+                imageShader.set("mixFactor", module.mixFactor.getValue());
+                imageShader.set("alpha", module.getAlpha());
+                imageShader.set("imageX", 0.0F);
+                imageShader.set("imageY", 0.0F);
+                imageShader.set("imageWidth", (float) mc.getWindow().getFramebufferWidth());
+                imageShader.set("imageHeight", (float) mc.getWindow().getFramebufferHeight());
+                imageShader.set("imageDimensions", new Vector4f(
+                        0.0F, 0.0F,
+                        mc.getWindow().getFramebufferWidth(),
+                        mc.getWindow().getFramebufferHeight()));
+                mc.options.getEntityShadows().setValue(false);
+                module.renderLayers = false;
+                render(event, module.getVisibleColor(event.getEntity()), true);
+            } finally {
+                module.renderLayers = true;
+                mc.options.getEntityShadows().setValue(shadows);
+                imageShader.unbind();
+            }
         }
     }
 

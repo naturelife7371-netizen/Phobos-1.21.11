@@ -16,6 +16,8 @@ public class Earthhack implements Globals
     public static final String NAME = "3arthh4ck";
     public static final String VERSION = "1.8.5";
 
+    private static boolean initialized;
+
     public static void preInit()
     {
         GlobalExecutor.EXECUTOR.submit(() -> Sphere.cacheSphere(LOGGER));
@@ -23,6 +25,17 @@ public class Earthhack implements Globals
 
     public static void init()
     {
+        // MinecraftClient.onFinishedLoading is invoked on more than one path
+        // (normal load and the resource-reload completion callback). Its
+        // finishedLoading field only guards the body, so a @At("RETURN")
+        // hook still fires on the guarded, no-op call. Managers.load() is
+        // explicitly single-use, so keep init() idempotent for every caller.
+        if (initialized)
+        {
+            return;
+        }
+        initialized = true;
+
         LOGGER.info("\n\nInitializing 3arthh4ck.");
         SplashScreenHelper.setSplashScreen("Initializing 3arthh4ck", 7);
         mc.getWindow().setTitle(NAME + " - " + VERSION);

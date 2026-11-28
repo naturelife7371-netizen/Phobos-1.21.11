@@ -49,8 +49,10 @@ public abstract class MixinMovementInputFromOptions
                 wrapper.jump,
                 wrapper.sneak,
                 wrapper.sprint);
+        // Do not normalize here: modules such as NoSlowDown scale these
+        // values above 1.0, and normalize() would erase that multiplier.
         ((IInput) base).setMovementVector(
-                new Vec2f(wrapper.moveStrafe, wrapper.moveForward).normalize());
+                new Vec2f(wrapper.moveStrafe, wrapper.moveForward));
     }
 
 }

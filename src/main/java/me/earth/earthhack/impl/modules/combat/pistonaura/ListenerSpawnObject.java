@@ -7,9 +7,8 @@ import me.earth.earthhack.impl.managers.Managers;
 import me.earth.earthhack.impl.modules.combat.pistonaura.util.PistonStage;
 import me.earth.earthhack.impl.util.helpers.blocks.modes.Rotate;
 import me.earth.earthhack.impl.util.math.rotation.RotationUtil;
-import net.minecraft.entity.Entity;
+import me.earth.earthhack.impl.util.network.PacketUtil;
 import net.minecraft.network.packet.c2s.play.HandSwingC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
 import net.minecraft.network.packet.s2c.play.EntitySpawnS2CPacket;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.BlockPos;
@@ -51,15 +50,11 @@ final class ListenerSpawnObject extends
                             return;
                         }
 
-                        Entity crystal = mc.world.getEntityById(packet.getEntityId());
-                        if (crystal == null)
-                        {
-                            return;
-                        }
-
+                        // Receive is posted before the vanilla handler adds the
+                        // crystal to the world, so attack the packet id directly
+                        // like the original did.
                         mc.player.networkHandler.sendPacket(
-                            PlayerInteractEntityC2SPacket.attack(
-                                crystal, mc.player.isSneaking()));
+                            PacketUtil.attackPacket(packet.getEntityId()));
                         mc.player.networkHandler.sendPacket(
                                 new HandSwingC2SPacket(Hand.MAIN_HAND));
 

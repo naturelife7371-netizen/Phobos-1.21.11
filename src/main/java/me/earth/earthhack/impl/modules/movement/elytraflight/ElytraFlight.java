@@ -91,7 +91,10 @@ public class ElytraFlight extends Module
      */
     public void sendFallPacket()
     {
+        PlayerInput current = mc.player.input.playerInput;
         mc.player.networkHandler.sendPacket(new PlayerInputC2SPacket(
-                new PlayerInput(false, false, false, false, true, false, false)));
+                new PlayerInput(current.forward(), current.backward(),
+                        current.left(), current.right(),
+                        true, current.sneak(), current.sprint())));
     }
 }

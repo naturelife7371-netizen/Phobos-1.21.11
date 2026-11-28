@@ -10,6 +10,7 @@ import me.earth.earthhack.impl.util.client.SimpleData;
 import me.earth.earthhack.impl.util.helpers.disabling.DisablingModule;
 import me.earth.earthhack.impl.util.minecraft.PlayerUtil;
 import net.minecraft.client.network.OtherClientPlayerEntity;
+import net.minecraft.util.math.Vec3d;
 
 //TODO: Make all BlockPlacing/Rotating modules work with this!
 //TODO: add falling and stuff to fakeplayer like in the 1.8 client
@@ -76,15 +77,20 @@ public class Freecam extends DisablingModule
     protected void onDisable()
     {
         setRenderChunksMany(true);
-        if (mc.player == null)
+        Vec3d restorePosition = fakePlayer == null ? null
+                : new Vec3d(fakePlayer.getX(), fakePlayer.getY(), fakePlayer.getZ());
+        if (fakePlayer != null)
+        {
+            PlayerUtil.removeFakePlayer(fakePlayer);
+            fakePlayer = null;
+        }
+        if (mc.player == null || restorePosition == null)
         {
             return;
         }
 
-        mc.player.setPosition(fakePlayer.getX(), fakePlayer.getY(), fakePlayer.getZ());
+        mc.player.setPosition(restorePosition.x, restorePosition.y, restorePosition.z);
         mc.player.noClip = false;
-        PlayerUtil.removeFakePlayer(fakePlayer);
-        fakePlayer = null;
     }
 
     public OtherClientPlayerEntity getPlayer()

@@ -10,6 +10,7 @@ import me.earth.earthhack.pingbypass.protocol.ProtocolFactoryImpl;
 import me.earth.earthhack.pingbypass.protocol.c2s.C2SPasswordPacket;
 import me.earth.earthhack.pingbypass.protocol.s2c.S2CPasswordPacket;
 import net.minecraft.network.ClientConnection;
+import net.minecraft.network.PacketByteBuf;
 import net.minecraft.network.packet.c2s.common.CustomPayloadC2SPacket;
 import net.minecraft.network.listener.TickablePacketListener;
 import net.minecraft.text.Text;
@@ -40,36 +41,42 @@ public class PasswordHandler extends BaseNetHandler
 
     @Override
     public void onCustomPayload(CustomPayloadC2SPacket packetIn) {
-        synchronized (connected) {
-            if ("PingBypass".equalsIgnoreCase(PbCustomPayload.getChannelName(packetIn)) && !connected.getAndSet(true)) {
-                try {
-                    PbPacket<?> packet = factory.convert(PbCustomPayload.getBuffer(packetIn));
-                    String password = PingBypass.CONFIG.getPassword();
-                    if (password == null || password.isEmpty()) {
-                        throw new IllegalStateException("PingBypass requires a password!");
-                    }
-
-                    if (packet instanceof C2SPasswordPacket) {
-                        if (password.equals(((C2SPasswordPacket) packet).getString())) {
-                            PbNetHandler.onLogin(networkManager, handshake);
-                            return;
+        PacketByteBuf buffer = PbCustomPayload.getBuffer(packetIn);
+        try {
+            synchronized (connected) {
+                if ("PingBypass".equalsIgnoreCase(PbCustomPayload.getChannelName(packetIn))
+                    && !connected.getAndSet(true)) {
+                    try {
+                        PbPacket<?> packet = factory.convert(buffer);
+                        String password = PingBypass.CONFIG.getPassword();
+                        if (password == null || password.isEmpty()) {
+                            throw new IllegalStateException("PingBypass requires a password!");
                         }
 
-                        Thread.sleep(1 + new Random().nextInt(10)); // timing attacks idk
-                        this.disconnect(Text.literal("Wrong password!"));
-                    } else {
-                        this.disconnect(Text.literal("Unexpected PingBypass packet: " + packet.getClass()));
+                        if (packet instanceof C2SPasswordPacket) {
+                            if (password.equals(((C2SPasswordPacket) packet).getString())) {
+                                PbNetHandler.onLogin(networkManager, handshake);
+                                return;
+                            }
+
+                            Thread.sleep(1 + new Random().nextInt(10)); // timing attacks idk
+                            this.disconnect(Text.literal("Wrong password!"));
+                        } else {
+                            this.disconnect(Text.literal("Unexpected PingBypass packet: " + packet.getClass()));
+                        }
+                    } catch (InterruptedException e) {
+                        e.printStackTrace();
+                        Thread.currentThread().interrupt();
+                        this.disconnect(Text.literal(e.getMessage()));
+                    } catch (IOException e) {
+                        this.disconnect(Text.literal(e.getMessage()));
                     }
-                } catch (InterruptedException e) {
-                    e.printStackTrace();
-                    Thread.currentThread().interrupt();
-                    this.disconnect(Text.literal(e.getMessage()));
-                } catch (IOException e) {
-                    this.disconnect(Text.literal(e.getMessage()));
-                } finally {
-                    PbCustomPayload.getBuffer(packetIn).release();
                 }
             }
+        } finally {
+            // Includes ignored channels and payloads arriving after the first
+            // one: the decoder always created a buffer owned by this payload.
+            buffer.release();
         }
     }
 

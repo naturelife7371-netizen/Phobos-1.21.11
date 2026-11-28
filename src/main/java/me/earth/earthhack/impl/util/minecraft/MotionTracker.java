@@ -180,7 +180,7 @@ public class MotionTracker extends EntityPlayerNoInterp
     {
         Box box = this.getBoundingBox();
         this.setPos((box.minX + box.maxX) / 2.0D,
-                    (box.minY + box.maxY) / 2.0D,
+                    box.minY,
                     (box.minZ + box.maxZ) / 2.0D);
     }
 

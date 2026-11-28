@@ -105,12 +105,26 @@ public class EntityProvider extends SubscriberImpl implements Globals
 
     public List<Entity> getEntities(boolean async)
     {
-        return async ? entities : Lists.newArrayList(mc.world.getEntities());
+        if (async)
+        {
+            return entities;
+        }
+
+        return mc.world == null
+                ? Collections.emptyList()
+                : Lists.newArrayList(mc.world.getEntities());
     }
 
     public List<PlayerEntity> getPlayers(boolean async)
     {
-        return async ? players : new ArrayList<PlayerEntity>(mc.world.getPlayers());
+        if (async)
+        {
+            return players;
+        }
+
+        return mc.world == null
+                ? Collections.emptyList()
+                : new ArrayList<>(mc.world.getPlayers());
     }
 
     public Entity getEntity(int id)

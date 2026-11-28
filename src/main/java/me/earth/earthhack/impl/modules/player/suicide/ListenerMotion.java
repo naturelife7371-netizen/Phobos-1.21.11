@@ -3,11 +3,9 @@ package me.earth.earthhack.impl.modules.player.suicide;
 import me.earth.earthhack.impl.event.events.network.MotionUpdateEvent;
 import me.earth.earthhack.impl.event.listeners.ModuleListener;
 import me.earth.earthhack.impl.util.minecraft.InventoryUtil;
-import me.earth.earthhack.impl.util.network.NetworkUtil;
 import me.earth.earthhack.impl.util.thread.Locks;
 import net.minecraft.item.Items;
 import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.network.packet.c2s.play.ChatMessageC2SPacket;
 
 final class ListenerMotion extends ModuleListener<Suicide, MotionUpdateEvent>
 {
@@ -32,7 +30,10 @@ final class ListenerMotion extends ModuleListener<Suicide, MotionUpdateEvent>
 
         if (module.mode.getValue() == SuicideMode.Command)
         {
-            NetworkUtil.sendPacketNoEvent(new ChatMessageC2SPacket("/kill", java.time.Instant.now(), 0L, null, null));
+            if (mc.getNetworkHandler() != null)
+            {
+                mc.getNetworkHandler().sendChatCommand("kill");
+            }
             module.disable();
             return;
         }

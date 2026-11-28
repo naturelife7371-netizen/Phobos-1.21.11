@@ -210,17 +210,20 @@ public final class RenderAdapter
 
     public static double renderPosX()
     {
-        return camera().getCameraPos().x;
+        Camera camera = camera();
+        return camera == null ? 0.0 : camera.getCameraPos().x;
     }
 
     public static double renderPosY()
     {
-        return camera().getCameraPos().y;
+        Camera camera = camera();
+        return camera == null ? 0.0 : camera.getCameraPos().y;
     }
 
     public static double renderPosZ()
     {
-        return camera().getCameraPos().z;
+        Camera camera = camera();
+        return camera == null ? 0.0 : camera.getCameraPos().z;
     }
 
     public static int color()
@@ -245,14 +248,24 @@ public final class RenderAdapter
 
     public static VertexConsumer lines(float width, boolean translucent)
     {
-        return consumers().getBuffer(translucent
+        VertexConsumerProvider consumers = consumers();
+        if (consumers == null)
+        {
+            return null;
+        }
+        return consumers.getBuffer(translucent
                 ? RenderLayers.linesTranslucent()
                 : RenderLayers.lines());
     }
 
     public static VertexConsumer filled()
     {
-        return consumers().getBuffer(RenderLayers.debugFilledBox());
+        VertexConsumerProvider consumers = consumers();
+        if (consumers == null)
+        {
+            return null;
+        }
+        return consumers.getBuffer(RenderLayers.debugFilledBox());
     }
 
     public static void line(VertexConsumer consumer,

@@ -293,7 +293,7 @@ public class Render2DUtil implements Globals
                                 float intensity,
                                 float blurWidth, float blurHeight)
     {
-        if (window == null)
+        if (window == null || width <= 0 || height <= 0)
         {
             return;
         }
@@ -306,7 +306,7 @@ public class Render2DUtil implements Globals
             initFboAndShader();
         }
         setShaderConfigs(intensity, blurWidth, blurHeight);
-        if (blurShader == null)
+        if (blurShader == null || mc.getFramebuffer() == null)
         {
             return;
         }
@@ -316,13 +316,16 @@ public class Render2DUtil implements Globals
             timer.reset();
         }
 
-        int scissorX = x * scale;
-        int scissorY = (window.getHeight() - (y + height) * scale);
-        int scissorWidth = width * scale;
-        int scissorHeight = height * scale;
+        int scissorX = Math.max(0, x * scale);
+        int scissorY = Math.max(0, window.getHeight() - (y + height) * scale);
+        int scissorWidth = Math.max(0, width * scale);
+        int scissorHeight = Math.max(0, height * scale);
+        if (scissorWidth == 0 || scissorHeight == 0)
+        {
+            return;
+        }
         RenderSystem.enableScissorForRenderTypeDraws(
-                Math.max(0, scissorX), Math.max(0, scissorY),
-                Math.max(0, scissorWidth), Math.max(0, scissorHeight));
+                scissorX, scissorY, scissorWidth, scissorHeight);
         try
         {
             blurShader.render(mc.getFramebuffer(),
@@ -456,13 +459,13 @@ public class Render2DUtil implements Globals
                                        int width, int height, boolean blend)
     {
         Window window = RenderAdapter.window();
-        if (window == null)
+        if (framebuffer == null || window == null || width <= 0 || height <= 0)
         {
             return;
         }
         int scale = window.getScaleFactor();
         RenderSystem.enableScissorForRenderTypeDraws(0, 0,
-                width * scale, height * scale);
+                Math.max(0, width * scale), Math.max(0, height * scale));
         try
         {
             framebuffer.blitToScreen();

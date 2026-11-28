@@ -121,6 +121,12 @@ public class FileUtil
         Path path = Paths.get(name, more);
         if (!Files.exists(path))
         {
+            Path parent = path.getParent();
+            if (parent != null)
+            {
+                Files.createDirectories(parent);
+            }
+
             Files.createFile(path);
         }
 

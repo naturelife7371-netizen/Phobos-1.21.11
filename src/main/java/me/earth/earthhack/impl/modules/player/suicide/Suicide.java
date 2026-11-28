@@ -13,11 +13,9 @@ import me.earth.earthhack.impl.modules.combat.autocrystal.AutoCrystal;
 import me.earth.earthhack.impl.util.client.SettingUtil;
 import me.earth.earthhack.impl.util.helpers.disabling.DisablingModule;
 import me.earth.earthhack.impl.util.math.StopWatch;
-import me.earth.earthhack.impl.util.network.NetworkUtil;
 import me.earth.earthhack.impl.util.text.TextColor;
 import me.earth.earthhack.pingbypass.PingBypass;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.network.packet.c2s.play.ChatMessageC2SPacket;
 
 import java.util.Objects;
 
@@ -122,7 +120,10 @@ public class Suicide extends DisablingModule {
 
         displaying = false;
         if (mode.getValue() == SuicideMode.Command) {
-            NetworkUtil.sendPacketNoEvent(new ChatMessageC2SPacket("/kill", java.time.Instant.now(), 0L, null, null));
+            if (mc.getNetworkHandler() != null)
+            {
+                mc.getNetworkHandler().sendChatCommand("kill");
+            }
             this.disable();
         }
     }

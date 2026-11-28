@@ -34,7 +34,10 @@ final class ListenerRender extends ModuleListener<Skeleton, Render3DEvent>
     @Override
     public void invoke(Render3DEvent event)
     {
-        RenderAdapter.bind(event);
+        if (mc.world == null || mc.player == null) {
+            return;
+        }
+
         MatrixStack matrices = event.matrices();
         VertexConsumer consumer = event.consumers().getBuffer(
                 RenderLayers.linesTranslucent());
@@ -156,8 +159,6 @@ final class ListenerRender extends ModuleListener<Skeleton, Render3DEvent>
 
             matrices.pop();
         }
-
-        RenderAdapter.unbindWorld();
     }
 
     private static void rotateLeg(MatrixStack matrices, float[] rotation)

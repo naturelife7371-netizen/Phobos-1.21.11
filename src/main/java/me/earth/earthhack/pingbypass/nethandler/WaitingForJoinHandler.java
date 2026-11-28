@@ -6,6 +6,7 @@ import me.earth.earthhack.api.util.interfaces.Globals;
 import me.earth.earthhack.pingbypass.protocol.ProtocolFactory;
 import me.earth.earthhack.pingbypass.protocol.ProtocolFactoryImpl;
 import net.minecraft.network.ClientConnection;
+import net.minecraft.network.PacketByteBuf;
 import net.minecraft.network.packet.c2s.play.ChatMessageC2SPacket;
 import net.minecraft.network.packet.c2s.common.CustomPayloadC2SPacket;
 import net.minecraft.network.packet.c2s.common.KeepAliveC2SPacket;
@@ -45,7 +46,15 @@ public class WaitingForJoinHandler extends BaseNetHandler
     @Override
     public void processCustomPayload(CustomPayloadC2SPacket packetIn) {
         if ("PingBypass".equalsIgnoreCase(PbCustomPayload.getChannelName(packetIn))) {
-            factory.handle(PbCustomPayload.getBuffer(packetIn), networkManager);
+            PacketByteBuf buffer = PbCustomPayload.getBuffer(packetIn);
+            try {
+                factory.handle(buffer, networkManager);
+            } finally {
+                buffer.release();
+            }
+        } else {
+            // Ignored channels still own a buffer created by the codec.
+            PbCustomPayload.getBuffer(packetIn).release();
         }
     }
 

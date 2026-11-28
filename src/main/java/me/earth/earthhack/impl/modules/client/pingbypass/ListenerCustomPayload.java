@@ -39,6 +39,7 @@ final class ListenerCustomPayload extends ModuleListener<
                 Earthhack.getLogger().warn("Received unexpected PingBypass CustomPayload!");
                 event.setCancelled(true);
                 event.setPingBypassCancelled(true);
+                BufferUtil.releaseBuffer(PbCustomPayload.getBuffer(event.getPacket()));
                 return;
             }
 

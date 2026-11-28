@@ -2,6 +2,7 @@ package me.earth.earthhack.pingbypass.util;
 
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import me.earth.earthhack.impl.util.misc.ReflectionUtil;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.PacketByteBuf;
@@ -27,7 +28,6 @@ import net.minecraft.screen.sync.ItemStackHash;
 import net.minecraft.text.Text;
 import net.minecraft.util.PlayerInput;
 
-import java.lang.reflect.Field;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -127,7 +127,8 @@ public final class PbPacketUtil {
     public static void setPlayerListEntries(PlayerListS2CPacket packet,
                                             List<PlayerListS2CPacket.Entry> entries) {
         try {
-            Field field = PlayerListS2CPacket.class.getDeclaredField("entries");
+            java.lang.reflect.Field field = ReflectionUtil.getField(
+                    PlayerListS2CPacket.class, "entries", "field_192705_b", "b");
             field.setAccessible(true);
             field.set(packet, entries);
         } catch (ReflectiveOperationException e) {

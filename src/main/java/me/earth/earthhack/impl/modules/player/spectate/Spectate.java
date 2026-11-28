@@ -219,8 +219,12 @@ public class Spectate extends DisablingModule implements CustomCommandModule
                 if (mc.world != null)
                 {
                     this.player = null;
-                    fakePlayer.remove(net.minecraft.entity.Entity.RemovalReason.DISCARDED);
-                    PlayerUtil.FAKE_PLAYERS.remove(fakePlayer.getId());
+                    if (fakePlayer != null)
+                    {
+                        fakePlayer.remove(net.minecraft.entity.Entity.RemovalReason.DISCARDED);
+                        PlayerUtil.FAKE_PLAYERS.remove(fakePlayer.getId());
+                        fakePlayer = null;
+                    }
                 }
             });
         }

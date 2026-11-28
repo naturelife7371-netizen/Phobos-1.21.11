@@ -15,6 +15,11 @@ final class ListenerRender extends ModuleListener<VoidESP, Render3DEvent>
     @Override
     public void invoke(Render3DEvent event)
     {
+        if (mc.world == null || mc.player == null)
+        {
+            return;
+        }
+
         if (mc.world.getRegistryKey() == World.END
                 || mc.player.getY() > module.maxY.getValue())
         {

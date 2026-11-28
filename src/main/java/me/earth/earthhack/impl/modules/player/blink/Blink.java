@@ -62,7 +62,11 @@ public class Blink extends DisablingModule
     @Override
     protected void onDisable()
     {
-        PlayerUtil.removeFakePlayer(fakePlayer);
+        if (fakePlayer != null)
+        {
+            PlayerUtil.removeFakePlayer(fakePlayer);
+            fakePlayer = null;
+        }
 
         if (shouldSend && mc.getNetworkHandler() != null)
         {

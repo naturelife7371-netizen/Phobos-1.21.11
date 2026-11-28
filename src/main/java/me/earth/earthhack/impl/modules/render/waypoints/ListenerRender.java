@@ -29,10 +29,19 @@ final class ListenerRender extends ModuleListener<WayPoints, Render3DEvent>
             return;
         }
 
+        if (mc.world == null || mc.player == null)
+        {
+            return;
+        }
+
         WayPointType type =
             WayPointType.fromDimension(mc.world.getRegistryKey());
 
         Entity entity = RenderUtil.getEntity();
+        if (entity == null)
+        {
+            return;
+        }
         for (WayPointSetting setting : module.getWayPoints())
         {
             double multiplier = 1.0;

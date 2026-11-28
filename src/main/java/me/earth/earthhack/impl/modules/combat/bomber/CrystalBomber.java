@@ -419,7 +419,9 @@ public class CrystalBomber extends Module {
 
     public static void placeCrystalOnBlock(BlockPos pos, Hand hand, boolean swing, boolean exactHand) {
         BlockHitResult result = mc.world.raycast(new net.minecraft.world.RaycastContext(new Vec3d(mc.player.getX(), mc.player.getY() + mc.player.getEyeHeight(mc.player.getPose()), mc.player.getZ()), new Vec3d(pos.getX() + .5, pos.getY() - .5d, pos.getZ() + .5), net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, net.minecraft.block.ShapeContext.absent()));
-        Direction facing = (result == null || result.getSide() == null) ? Direction.UP : result.getSide();
+        Direction facing = (result == null
+                || result.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK
+                || result.getSide() == null) ? Direction.UP : result.getSide();
         mc.player.networkHandler.sendPacket(new PlayerInteractBlockC2SPacket(hand, new net.minecraft.util.hit.BlockHitResult(new net.minecraft.util.math.Vec3d(pos.getX() + 0, pos.getY() + 0, pos.getZ() + 0), facing, pos, false), 0));
         if (swing) {
             mc.player.networkHandler.sendPacket(new HandSwingC2SPacket(exactHand ? hand : Hand.MAIN_HAND));

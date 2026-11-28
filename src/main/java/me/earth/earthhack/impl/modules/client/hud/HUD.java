@@ -402,13 +402,20 @@ public class HUD extends Module {
 
     public void renderPotionText(String text, float x, float y, StatusEffect potion) {
         String colorCode = potionColor.getValue() == PotionColor.Normal ? "" : colorMode.getValue().getColor();
-        RENDERER.drawStringWithShadow(colorCode + text,
-                x,
-                y,
-                potionColor.getValue() == PotionColor.Normal ? potionColorMap.get(potion).getRGB() : (
-                        colorMode.getValue() == HudRainbow.None
-                                ? color.getValue().getRGB()
-                                : (colorMode.getValue() == HudRainbow.Static ? (ColorUtil.staticRainbow((y + 1) * 0.89f, color.getValue())) : 0xffffffff)));
+        Color effectColor = potionColorMap.get(potion);
+        // Effects added after 1.8.5 have no entry in the archived colour map.
+        // Keep the mapped colours untouched and fall back to the effect's own
+        // colour instead of dereferencing null.
+        int rgb = potionColor.getValue() == PotionColor.Normal
+                ? (effectColor != null
+                    ? effectColor.getRGB()
+                    : 0xFF000000 | potion.getColor())
+                : (colorMode.getValue() == HudRainbow.None
+                    ? color.getValue().getRGB()
+                    : (colorMode.getValue() == HudRainbow.Static
+                        ? ColorUtil.staticRainbow((y + 1) * 0.89f, color.getValue())
+                        : 0xffffffff));
+        RENDERER.drawStringWithShadow(colorCode + text, x, y, rgb);
     }
 
 

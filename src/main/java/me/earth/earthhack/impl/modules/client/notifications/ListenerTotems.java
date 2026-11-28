@@ -41,11 +41,14 @@ final class ListenerTotems extends
             case 35:
                 mc.execute(() ->
                 {
-                    Entity entity = event.getPacket().getEntity(mc.world);
-                    if (entity instanceof PlayerEntity)
+                    if (mc.world != null)
                     {
-                        module.onPop(entity,
-                                     Managers.COMBAT.getPops(entity) + 1);
+                        Entity entity = event.getPacket().getEntity(mc.world);
+                        if (entity instanceof PlayerEntity)
+                        {
+                            module.onPop(entity,
+                                         Managers.COMBAT.getPops(entity) + 1);
+                        }
                     }
                 });
                 break;

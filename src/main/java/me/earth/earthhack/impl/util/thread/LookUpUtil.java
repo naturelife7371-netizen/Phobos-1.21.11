@@ -2,6 +2,7 @@ package me.earth.earthhack.impl.util.thread;
 
 import com.google.common.collect.BiMap;
 import com.google.common.collect.HashBiMap;
+import com.google.common.collect.Maps;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -29,7 +30,8 @@ public class LookUpUtil implements Globals
 {
     private static final ModuleCache<Media> MEDIA = Caches.getModule(
         Media.class);
-    private static final BiMap<String, UUID> CACHE = HashBiMap.create();
+    private static final BiMap<String, UUID> CACHE =
+            Maps.synchronizedBiMap(HashBiMap.create());
     private static final JsonParser PARSER = new JsonParser();
 
     public static UUID getUUIDSimple(String name)
@@ -137,11 +139,10 @@ public class LookUpUtil implements Globals
         {
             String name = IOUtils.toString(new URL(url),
                                            StandardCharsets.UTF_8);
-            JsonArray array = (JsonArray) PARSER.parse(name);
-            String player = array.get(array.size() - 1).toString();
-            JsonObject object = (JsonObject) PARSER.parse(player);
-            String result = object.get("name").toString();
-            CACHE.inverse().put(uuid, result);
+            JsonArray array = PARSER.parse(name).getAsJsonArray();
+            JsonObject object = array.get(array.size() - 1).getAsJsonObject();
+            String result = object.get("name").getAsString();
+            CACHE.forcePut(result, uuid);
             return result;
         }
         catch (IOException e)
@@ -154,29 +155,39 @@ public class LookUpUtil implements Globals
 
     public static String requestIDs(String data)
     {
+        HttpURLConnection conn = null;
         try
         {
             String query = "https://api.mojang.com/profiles/minecraft";
             URL url = new URL(query);
-            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+            conn = (HttpURLConnection) url.openConnection();
             conn.setConnectTimeout(5000);
+            conn.setReadTimeout(5000);
             conn.setRequestProperty("Content-Type",
                                     "application/json; charset=UTF-8");
             conn.setDoOutput(true);
             conn.setDoInput(true);
             conn.setRequestMethod("POST");
-            OutputStream os = conn.getOutputStream();
-            os.write(data.getBytes(StandardCharsets.UTF_8));
-            os.close();
-            InputStream in = new BufferedInputStream(conn.getInputStream());
-            String res = convertStreamToString(in);
-            in.close();
-            conn.disconnect();
-            return res;
+            try (OutputStream os = conn.getOutputStream())
+            {
+                os.write(data.getBytes(StandardCharsets.UTF_8));
+            }
+
+            try (InputStream in = new BufferedInputStream(conn.getInputStream()))
+            {
+                return convertStreamToString(in);
+            }
         }
         catch (Exception e)
         {
             return null;
+        }
+        finally
+        {
+            if (conn != null)
+            {
+                conn.disconnect();
+            }
         }
     }
 
@@ -217,22 +228,24 @@ public class LookUpUtil implements Globals
 
         try
         {
-            connection = (HttpsURLConnection)url.openConnection();
+            connection = (HttpsURLConnection) url.openConnection();
+            connection.setConnectTimeout(5000);
+            connection.setReadTimeout(5000);
             connection.setDoOutput(true);
             connection.setRequestMethod("GET");
             connection.setRequestProperty("Content-Type", "application/json");
-            Scanner scanner = new Scanner(connection.getInputStream());
-            StringBuilder builder = new StringBuilder();
-
-            while(scanner.hasNextLine())
+            try (Scanner scanner = new Scanner(connection.getInputStream(),
+                                               StandardCharsets.UTF_8.name()))
             {
-                builder.append(scanner.nextLine());
-                builder.append('\n');
-            }
+                StringBuilder builder = new StringBuilder();
+                while (scanner.hasNextLine())
+                {
+                    builder.append(scanner.nextLine());
+                    builder.append('\n');
+                }
 
-            scanner.close();
-            String json = builder.toString();
-            return PARSER.parse(json);
+                return PARSER.parse(builder.toString());
+            }
         }
         finally
         {
@@ -266,12 +279,15 @@ public class LookUpUtil implements Globals
             }
         }
 
-        for (String str : CACHE.keySet())
+        synchronized (CACHE)
         {
-            if (TextUtil.startsWith(str, input) && !MEDIA.returnIfPresent(
-                m -> m.isHidingInCommands(str), false))
+            for (String str : CACHE.keySet())
             {
-                return str;
+                if (TextUtil.startsWith(str, input) && !MEDIA.returnIfPresent(
+                    m -> m.isHidingInCommands(str), false))
+                {
+                    return str;
+                }
             }
         }
 
@@ -299,8 +315,11 @@ public class LookUpUtil implements Globals
 
     public static String convertStreamToString(InputStream is)
     {
-        Scanner s = new Scanner(is).useDelimiter("\\A");
-        return s.hasNext() ? s.next() : "/";
+        try (Scanner s = new Scanner(is, StandardCharsets.UTF_8.name())
+                .useDelimiter("\\A"))
+        {
+            return s.hasNext() ? s.next() : "/";
+        }
     }
 
 }

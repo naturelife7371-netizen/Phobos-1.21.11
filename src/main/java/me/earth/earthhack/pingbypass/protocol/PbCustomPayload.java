@@ -10,6 +10,8 @@ import net.minecraft.network.packet.PacketType;
 import net.minecraft.network.packet.c2s.common.CustomPayloadC2SPacket;
 import net.minecraft.network.packet.s2c.common.CustomPayloadS2CPacket;
 import net.minecraft.util.Identifier;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * Modern CustomPayload representation for the PingBypass protocol.
@@ -19,6 +21,8 @@ import net.minecraft.util.Identifier;
  * payload keeps exactly that buffer layout.</p>
  */
 public record PbCustomPayload(PacketByteBuf buffer) implements CustomPayload {
+    private static final Logger LOGGER = LogManager.getLogger(PbCustomPayload.class);
+
     public static final CustomPayload.Id<PbCustomPayload> ID =
         new CustomPayload.Id<>(Identifier.of("earthhack", "pingbypass"));
 
@@ -36,9 +40,25 @@ public record PbCustomPayload(PacketByteBuf buffer) implements CustomPayload {
             new PacketByteBuf(Unpooled.buffer()))).getPacketType();
 
     static {
-        PayloadTypeRegistry.playC2S().register(ID, CODEC);
-        PayloadTypeRegistry.playS2C().register(ID, CODEC);
-        PayloadTypeRegistry.playS2C().register(EnablePayload.ID, EnablePayload.CODEC);
+        // Fabric throws IllegalArgumentException when a channel is registered
+        // twice (for example after a classloader reload). Keep the codec that
+        // is already installed instead of failing class initialization.
+        registerSafely(() -> PayloadTypeRegistry.playC2S().register(ID, CODEC),
+                       "PingBypass (client -> server)");
+        registerSafely(() -> PayloadTypeRegistry.playS2C().register(ID, CODEC),
+                       "PingBypass (server -> client)");
+        registerSafely(() -> PayloadTypeRegistry.playS2C().register(
+                           EnablePayload.ID, EnablePayload.CODEC),
+                       "PingBypass|Enable (server -> client)");
+    }
+
+    private static void registerSafely(Runnable registration, String channel) {
+        try {
+            registration.run();
+        } catch (IllegalArgumentException e) {
+            LOGGER.warn("Custom payload {} is already registered; " +
+                            "keeping the existing codec.", channel);
+        }
     }
 
     @Override

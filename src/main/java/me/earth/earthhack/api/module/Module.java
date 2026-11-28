@@ -300,8 +300,17 @@ public abstract class Module extends SettingContainer
 
     public me.earth.earthhack.api.module.Category category()
     {
-        String simple = category == null ? "Misc" : category.getName();
-        return me.earth.earthhack.api.module.Category.valueOf(simple.toUpperCase(Locale.ROOT));
+        if (category == null || category.getName() == null) {
+            return me.earth.earthhack.api.module.Category.MISC;
+        }
+
+        try {
+            return me.earth.earthhack.api.module.Category.valueOf(
+                    category.getName().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            // Config-Gui and plugins can use custom Categories.
+            return me.earth.earthhack.api.module.Category.MISC;
+        }
     }
 
     public int key()

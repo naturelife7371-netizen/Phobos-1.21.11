@@ -47,10 +47,15 @@ public class Penis extends Module {
     }
 
     protected void onRender3D(Render3DEvent event) {
-        RenderAdapter.bind(event);
+        if (mc.world == null || mc.player == null) {
+            return;
+        }
         MatrixStack matrices = event.matrices();
         VertexConsumer consumer = RenderAdapter.filled();
         for (final PlayerEntity player : mc.world.getPlayers()) {
+            if (player == null || player.isRemoved()) {
+                continue;
+            }
             final Vec3d pos = Interpolation.interpolateEntity(player);
             drawPenis(matrices, consumer, player, pos.x, pos.y, pos.z);
         }

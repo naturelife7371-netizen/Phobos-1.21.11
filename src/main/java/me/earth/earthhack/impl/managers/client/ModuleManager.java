@@ -175,14 +175,22 @@ import me.earth.earthhack.impl.modules.render.voidesp.VoidESP;
 import me.earth.earthhack.impl.modules.render.waypoints.WayPoints;
 import me.earth.earthhack.impl.modules.render.weather.Weather;
 import me.earth.earthhack.impl.modules.render.xray.XRay;
-import me.earth.earthhack.vanilla.Environment;
 
 import java.util.ArrayList;
 
 public class ModuleManager extends IterationRegister<Module>
 {
+    private boolean initialized;
+
     public void init()
     {
+        if (initialized)
+        {
+            Earthhack.getLogger().warn("ModuleManager.init() called more than once, skipping duplicate initialization.");
+            return;
+        }
+
+        initialized = true;
         Earthhack.getLogger().info("Initializing Modules.");
         this.forceRegister(new AccountSpoof());
         this.forceRegister(new AntiCheat());
@@ -261,9 +269,9 @@ public class ModuleManager extends IterationRegister<Module>
         this.forceRegister(new Tracker());
         this.forceRegister(new TrueDurability());
 
-        if (Environment.hasForge()) {
-            this.forceRegister(new AutoCraft());
-        }
+        // AutoCraft was ported to vanilla 1.21.11 screen/recipe APIs; the
+        // original Forge gate would hide it forever on Fabric.
+        this.forceRegister(new AutoCraft());
 
         this.forceRegister(new AutoRegear());
         this.forceRegister(new PacketDelay());
@@ -382,6 +390,25 @@ public class ModuleManager extends IterationRegister<Module>
 
     protected void forceRegister(Module module)
     {
+        if (module == null)
+        {
+            Earthhack.getLogger().error("Tried to register a null module!");
+            return;
+        }
+
+        Module existing = getObject(module.getName());
+        if (existing != null)
+        {
+            Earthhack.getLogger().warn("Duplicate module registration skipped: "
+                    + module.getName()
+                    + " (existing: "
+                    + existing.getClass().getName()
+                    + ", new: "
+                    + module.getClass().getName()
+                    + ")");
+            return;
+        }
+
         registered.add(module);
         if (module instanceof Registrable)
         {

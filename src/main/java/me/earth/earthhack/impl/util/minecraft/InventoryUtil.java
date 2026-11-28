@@ -188,7 +188,8 @@ public class InventoryUtil implements Globals
     public static int findInCraftingTable(ScreenHandler container,
                                           Predicate<ItemStack> condition)
     {
-        for (int i = 11; i < 47; i++)
+        int size = container.getStacks().size();
+        for (int i = 11; i < size; i++)
         {
             ItemStack stack = container.getSlot(i).getStack();
 
@@ -485,6 +486,7 @@ public class InventoryUtil implements Globals
         if (slot == -2)
         {
             mc.player.playerScreenHandler.setCursorStack(stack);
+            return;
         }
 
         mc.player.playerScreenHandler.setStackInSlot(slot, 0, stack);

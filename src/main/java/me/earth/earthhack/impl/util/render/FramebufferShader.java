@@ -1,5 +1,6 @@
 package me.earth.earthhack.impl.util.render;
 
+import com.mojang.blaze3d.textures.GpuTextureView;
 import me.earth.earthhack.impl.core.ducks.entity.IEntityRenderer;
 import me.earth.earthhack.impl.util.render.framebuffer.TextureFramebuffer;
 import org.lwjgl.glfw.GLFW;
@@ -131,13 +132,19 @@ public abstract class FramebufferShader extends Shader
 
     public void drawFramebuffer(final TextureFramebuffer framebuffer)
     {
-        if (framebuffer == null)
+        if (framebuffer == null || mc.getFramebuffer() == null)
         {
             return;
         }
-        bindSampler("texture", framebuffer.getColorAttachmentView());
-        bindSampler("sampler", framebuffer.getColorAttachmentView());
-        shader().draw(mc.getFramebuffer().getColorAttachmentView(),
+        GpuTextureView source = framebuffer.getColorAttachmentView();
+        GpuTextureView target = mc.getFramebuffer().getColorAttachmentView();
+        if (source == null || target == null)
+        {
+            return;
+        }
+        bindSampler("texture", source);
+        bindSampler("sampler", source);
+        shader().draw(target,
                 mc.getWindow().getScaledWidth(),
                 mc.getWindow().getScaledHeight());
     }

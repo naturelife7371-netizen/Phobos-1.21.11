@@ -16,7 +16,7 @@ import java.io.IOException;
 public abstract class S2CPacket implements Packet<ClientCommonPacketListener>,
     CustomPacket, PbPacket<ClientPlayPacketListener> {
     private final int id;
-    private PacketByteBuf buffer;
+    private volatile PacketByteBuf buffer;
 
     public S2CPacket(int id) {
         this.id = id;
@@ -52,12 +52,19 @@ public abstract class S2CPacket implements Packet<ClientCommonPacketListener>,
     }
 
     public PacketByteBuf getBufferData() {
-        if (buffer == null) {
-            buffer = new PacketByteBuf(Unpooled.buffer());
-            writePacketData(buffer);
+        PacketByteBuf current = buffer;
+        if (current == null) {
+            synchronized (this) {
+                current = buffer;
+                if (current == null) {
+                    current = new PacketByteBuf(Unpooled.buffer());
+                    writePacketData(current);
+                    buffer = current;
+                }
+            }
         }
 
-        return buffer;
+        return current;
     }
 
     public void writePacketData(PacketByteBuf buf) {

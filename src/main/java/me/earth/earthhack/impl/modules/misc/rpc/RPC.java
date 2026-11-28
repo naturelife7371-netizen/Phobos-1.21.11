@@ -12,11 +12,11 @@ import me.earth.earthhack.impl.util.discord.DiscordPresence;
 public class RPC extends Module
 {
     public final Setting<String> state =
-            register(new StringSetting("State", ""));
+            register(new StringSetting("State", ":wave:"));
     public final Setting<String> details =
-            register(new StringSetting("Details", "Phobos 1.21.11"));
+            register(new StringSetting("Details", ":wave:"));
     public final Setting<Boolean> customDetails =
-            register(new BooleanSetting("CustomDetails", true));
+            register(new BooleanSetting("CustomDetails", false));
     public final Setting<Boolean> showIP =
             register(new BooleanSetting("ShowIP", false));
 

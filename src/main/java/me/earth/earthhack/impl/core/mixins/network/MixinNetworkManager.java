@@ -152,7 +152,12 @@ public abstract class MixinNetworkManager implements INetworkManager
                                 CallbackInfo info)
     {
         onSendPacket(packet, info);
-        this.earthHackSendCancelled.set(info.isCancelled());
+        boolean cancelled = info.isCancelled();
+        this.earthHackSendCancelled.set(cancelled);
+        if (cancelled)
+        {
+            this.earthHackSendCancelled.remove();
+        }
     }
 
     public void onSendPacket(Packet<?> packet, CallbackInfo ci) {

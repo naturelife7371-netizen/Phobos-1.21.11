@@ -10,6 +10,7 @@ import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.BlockView;
 import net.minecraft.world.World;
+import net.minecraft.world.WorldView;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.chunk.Chunk;
 
@@ -147,7 +148,10 @@ public class BlockStateHelper implements Globals, IBlockStateHelper
 
     public int getCombinedLight(BlockPos pos, int lightValue)
     {
-        return world.get().getLuminance(pos);
+        BlockView view = world.get();
+        return view instanceof WorldView
+                ? ((WorldView) view).getLightLevel(pos, lightValue)
+                : view.getLuminance(pos);
     }
 
     public boolean isAirBlock(BlockPos pos)
@@ -157,6 +161,12 @@ public class BlockStateHelper implements Globals, IBlockStateHelper
 
     public Biome getBiome(BlockPos pos)
     {
+        BlockView view = world.get();
+        if (view instanceof WorldView)
+        {
+            return ((WorldView) view).getBiome(pos).value();
+        }
+
         return mc.world.getBiome(pos).value();
     }
 

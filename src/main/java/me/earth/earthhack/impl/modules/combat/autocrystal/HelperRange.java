@@ -128,7 +128,7 @@ public class HelperRange implements Globals {
              new Vec3d(crystalX, crystalY + 1.7, crystalZ),
              net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
              net.minecraft.world.RaycastContext.FluidHandling.NONE,
-             net.minecraft.block.ShapeContext.absent())) == null;
+             net.minecraft.block.ShapeContext.absent())).getType() == net.minecraft.util.hit.HitResult.Type.MISS;
     }
 
 }

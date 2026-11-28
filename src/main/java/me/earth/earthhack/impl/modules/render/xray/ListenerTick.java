@@ -24,7 +24,9 @@ final class ListenerTick extends ModuleListener<XRay, TickEvent>
                 lastOpacity = module.getOpacity();
             }
 
-            mc.options.getGamma().setValue(11.0);
+            // 1.21.11 options clamp gamma to 0..1; the original 1.8 value
+            // 11.0 is rejected by the option parser on every render tick.
+            mc.options.getGamma().setValue(1.0D);
         }
     }
 

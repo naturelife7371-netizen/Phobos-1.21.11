@@ -15,7 +15,7 @@ import java.io.IOException;
 public abstract class C2SPacket implements Packet<ServerCommonPacketListener>,
     CustomPacket, PbPacket<ServerPlayPacketListener> {
     private final int id;
-    private PacketByteBuf buffer;
+    private volatile PacketByteBuf buffer;
 
     public C2SPacket(int id) {
         this.id = id;
@@ -46,12 +46,19 @@ public abstract class C2SPacket implements Packet<ServerCommonPacketListener>,
     }
 
     public PacketByteBuf getBufferData() {
-        if (buffer == null) {
-            buffer = new PacketByteBuf(Unpooled.buffer());
-            writePacketData(buffer);
+        PacketByteBuf current = buffer;
+        if (current == null) {
+            synchronized (this) {
+                current = buffer;
+                if (current == null) {
+                    current = new PacketByteBuf(Unpooled.buffer());
+                    writePacketData(current);
+                    buffer = current;
+                }
+            }
         }
 
-        return buffer;
+        return current;
     }
 
     public void writePacketData(PacketByteBuf buf) {

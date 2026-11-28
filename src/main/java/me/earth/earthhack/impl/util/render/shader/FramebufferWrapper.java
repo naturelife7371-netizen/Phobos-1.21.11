@@ -81,6 +81,10 @@ public class FramebufferWrapper implements Globals
      */
     public void renderToFramebuffer(SafeRunnable renderOp)
     {
+        if (framebuffer == null || renderOp == null)
+        {
+            return;
+        }
         framebuffer.bind();
         try
         {
@@ -96,7 +100,10 @@ public class FramebufferWrapper implements Globals
     {
         for (SafeRunnable runnable : renderOp)
         {
-            runnable.run();
+            if (runnable != null)
+            {
+                runnable.run();
+            }
         }
         drawFramebuffer(framebuffer);
     }

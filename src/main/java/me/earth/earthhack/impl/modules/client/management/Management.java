@@ -102,7 +102,10 @@ public class Management extends Module
         {
             lastProfile = new GameProfile(mc.getSession().getUuidOrNull(),
                                           mc.getSession().getUsername());
-            Managers.FRIENDS.add(lastProfile.name(), lastProfile.id());
+            if (!Managers.FRIENDS.contains(lastProfile.name()))
+            {
+                Managers.FRIENDS.add(lastProfile.name(), lastProfile.id());
+            }
         }
     }
 

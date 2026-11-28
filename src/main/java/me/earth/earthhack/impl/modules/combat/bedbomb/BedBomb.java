@@ -431,7 +431,9 @@ public class BedBomb extends Module
                         pitch.set(rotations[1]);
                     }
                     BlockHitResult result = mc.world.raycast(new net.minecraft.world.RaycastContext(new Vec3d(mc.player.getX(), mc.player.getY() + mc.player.getEyeHeight(mc.player.getPose()), mc.player.getZ()), new Vec3d(maxPos.getX() + .5, maxPos.getY() - .5d, maxPos.getZ() + .5), net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, net.minecraft.block.ShapeContext.absent()));
-                    Direction facing = (result == null || result.getSide() == null) ? Direction.UP : result.getSide();
+                    Direction facing = (result == null
+                            || result.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK
+                            || result.getSide() == null) ? Direction.UP : result.getSide();
                     //if (mc.player.isSneaking()) {
                     rightClickBlock(maxPos, hitVec, Hand.MAIN_HAND, facing, true);
                     //PacketUtil.sneak(true);
@@ -453,7 +455,9 @@ public class BedBomb extends Module
                     }
                     BlockHitResult result = mc.world.raycast(new net.minecraft.world.RaycastContext(new Vec3d(mc.player.getX(), mc.player.getY() + mc.player.getEyeHeight(mc.player.getPose()), mc.player.getZ()), new Vec3d(entityBed.getPos().getX() + .5, entityBed.getPos().getY() - .5d, entityBed.getPos().getZ() + .5), net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, net.minecraft.block.ShapeContext.absent()));
                     //if (mc.player.isSneaking()) {
-                    Direction facing = (result == null || result.getSide() == null) ? Direction.UP : result.getSide();
+                    Direction facing = (result == null
+                            || result.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK
+                            || result.getSide() == null) ? Direction.UP : result.getSide();
                     rightClickBlock(entityBed.getPos(), hitVec, Hand.MAIN_HAND, facing, true);
                     //PacketUtil.sneak(true);
                     //}
@@ -687,7 +691,7 @@ public class BedBomb extends Module
     }
 
     public static boolean rayTracePlaceCheck(BlockPos pos, boolean shouldCheck, float height) {
-        return !shouldCheck || mc.world.raycast(new net.minecraft.world.RaycastContext(new Vec3d(mc.player.getX(), mc.player.getY() + (double)mc.player.getEyeHeight(mc.player.getPose()), mc.player.getZ()), new Vec3d(pos.getX(), pos.getY() + height, pos.getZ()), net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, net.minecraft.block.ShapeContext.absent())) == null;
+        return !shouldCheck || mc.world.raycast(new net.minecraft.world.RaycastContext(new Vec3d(mc.player.getX(), mc.player.getY() + (double)mc.player.getEyeHeight(mc.player.getPose()), mc.player.getZ()), new Vec3d(pos.getX(), pos.getY() + height, pos.getZ()), net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, net.minecraft.block.ShapeContext.absent())).getType() == net.minecraft.util.hit.HitResult.Type.MISS;
     }
 
     public static List<Direction> getPossibleSides(BlockPos pos) {
@@ -853,7 +857,9 @@ public class BedBomb extends Module
                 }
                 BlockHitResult result = mc.world.raycast(new net.minecraft.world.RaycastContext(new Vec3d(mc.player.getX(), mc.player.getY() + mc.player.getEyeHeight(mc.player.getPose()), mc.player.getZ()), new Vec3d(target.getX() + .5, target.getY() - .5d, target.getZ() + .5), net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, net.minecraft.block.ShapeContext.absent()));
                 //if (mc.player.isSneaking()) {
-                Direction facing = (result == null || result.getSide() == null) ? Direction.UP : result.getSide();
+                Direction facing = (result == null
+                            || result.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK
+                            || result.getSide() == null) ? Direction.UP : result.getSide();
                 rightClickBlock(target, hitVec, Hand.MAIN_HAND, facing, true);
                 //PacketUtil.sneak(true);
                 //}

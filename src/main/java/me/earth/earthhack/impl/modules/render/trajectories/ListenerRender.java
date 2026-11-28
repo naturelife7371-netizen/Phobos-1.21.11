@@ -39,8 +39,6 @@ final class ListenerRender extends ModuleListener<Trajectories, Render3DEvent> {
                 || (!mainHand.isEmpty() && module.isThrowable(mainHand.getItem()))
                 || (!offHand.isEmpty() && module.isThrowable(offHand.getItem()))))
             return;
-
-        RenderAdapter.bind(event);
         final double renderPosX = Interpolation.getRenderPosX();
         final double renderPosY = Interpolation.getRenderPosY();
         final double renderPosZ = Interpolation.getRenderPosZ();

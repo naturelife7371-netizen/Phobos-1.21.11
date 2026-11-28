@@ -40,12 +40,24 @@ final class ListenerRender extends ModuleListener<Nametags, Render3DEvent>
             return;
         }
 
+        if (mc.world == null || mc.player == null)
+        {
+            return;
+        }
+
         module.updateNametags();
         Entity renderEntity = RenderUtil.getEntity();
+        if (renderEntity == null)
+        {
+            return;
+        }
+
         Vec3d interp = Interpolation.interpolateEntity(renderEntity);
         Nametag.isRendering = true;
-        for (Nametag nametag : module.nametags)
+        try
         {
+            for (Nametag nametag : module.nametags)
+            {
             if (nametag.player.isRemoved()
                     || nametag.player.isInvisible()
                         && !module.invisibles.getValue()
@@ -63,36 +75,39 @@ final class ListenerRender extends ModuleListener<Nametags, Render3DEvent>
             Vec3d i = Interpolation.interpolateEntity(nametag.player);
             renderNametag(event, nametag, nametag.player, i.x, i.y, i.z, interp);
         }
-        Nametag.isRendering = false;
-
-        if (module.debug.getValue())
-        {
-            Frustum frustum = Interpolation.createFrustum(renderEntity);
-            for (Entity entity : mc.world.getEntities())
+            if (module.debug.getValue())
             {
-                if (entity == null
-                        || EntityUtil.isDead(entity)
-                        || entity instanceof PlayerEntity
-                        || entity.isInvisible()
-                            && !module.invisibles.getValue()
-                        || module.withDistance.getValue()
-                            && renderEntity.squaredDistanceTo(entity)
-                                > MathUtil.square(module.distance.getValue())
-                        || module.fov.getValue()
-                            && !frustum.isVisible(entity.getBoundingBox())
-                            && (!module.close.getValue()
-                                || renderEntity.squaredDistanceTo(entity) > 1.0))
+                Frustum frustum = Interpolation.createFrustum(renderEntity);
+                for (Entity entity : mc.world.getEntities())
                 {
-                    continue;
-                }
+                    if (entity == null
+                            || EntityUtil.isDead(entity)
+                            || entity instanceof PlayerEntity
+                            || entity.isInvisible()
+                                && !module.invisibles.getValue()
+                            || module.withDistance.getValue()
+                                && renderEntity.squaredDistanceTo(entity)
+                                    > MathUtil.square(module.distance.getValue())
+                            || module.fov.getValue()
+                                && !frustum.isVisible(entity.getBoundingBox())
+                                && (!module.close.getValue()
+                                    || renderEntity.squaredDistanceTo(entity) > 1.0))
+                    {
+                        continue;
+                    }
 
-                Vec3d i = Interpolation.interpolateEntity(entity);
-                RenderUtil.drawNametag(entity.getId() + "",
-                        i.x, i.y, i.z,
-                        module.scale.getValue(),
-                        0xFFFFFFFF,
-                        false);
+                    Vec3d i = Interpolation.interpolateEntity(entity);
+                    RenderUtil.drawNametag(entity.getId() + "",
+                            i.x, i.y, i.z,
+                            module.scale.getValue(),
+                            0xFFFFFFFF,
+                            false);
+                }
             }
+        }
+        finally
+        {
+            Nametag.isRendering = false;
         }
     }
 

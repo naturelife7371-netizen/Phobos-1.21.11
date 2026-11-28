@@ -26,6 +26,11 @@ final class ListenerRender extends ModuleListener<BlockHighlight, Render3DEvent>
     @Override
     public void invoke(Render3DEvent event)
     {
+        if (mc.world == null || mc.player == null)
+        {
+            return;
+        }
+
         if (mc.crosshairTarget != null && mc.crosshairTarget.getType() == BlockHitResult.Type.BLOCK)
         {
             BlockPos pos = ((BlockHitResult) mc.crosshairTarget).getBlockPos();

@@ -1074,7 +1074,9 @@ public class AutoCrystal extends Module
 
     public AutoCrystal(String name, Category category) {
         super(name, category);
-        Bus.EVENT_BUS.subscribe(idHelper);
+        // Let the module lifecycle own these listeners; subscribing the helper
+        // directly left it active on the bus after AutoCrystal was disabled.
+        this.listeners.addAll(idHelper.getListeners());
         this.listeners.add(new ListenerBlockChange(this));
         this.listeners.add(new ListenerBlockMulti(this));
         this.listeners.add(new ListenerDestroyEntities(this));

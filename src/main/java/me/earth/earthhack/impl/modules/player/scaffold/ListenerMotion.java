@@ -210,7 +210,7 @@ final class ListenerMotion extends ModuleListener<Scaffold, MotionUpdateEvent>
                             mc.world.getEntitiesByClass(
                                     EndCrystalEntity.class, new Box(module.pos), o -> true))
                     {
-                        if (crystal == null || crystal.isAlive())
+                        if (crystal == null || !crystal.isAlive())
                         {
                             continue;
                         }

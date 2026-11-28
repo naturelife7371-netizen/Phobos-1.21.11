@@ -234,7 +234,7 @@ public class BowKiller extends EntityTypeModule {
                         target.getZ()),
                  net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
                  net.minecraft.world.RaycastContext.FluidHandling.NONE,
-                 net.minecraft.block.ShapeContext.absent())) == null;
+                 net.minecraft.block.ShapeContext.absent())).getType() == net.minecraft.util.hit.HitResult.Type.MISS;
     }
 
     @Override

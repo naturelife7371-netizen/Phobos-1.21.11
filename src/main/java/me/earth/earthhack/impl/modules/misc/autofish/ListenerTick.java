@@ -62,7 +62,7 @@ final class ListenerTick extends ModuleListener<AutoFish, TickEvent>
                 module.click();
             }
 
-            if (AutoFish.getFishEntity(mc.player).getHookedEntity() != null)
+            if (fish.getHookedEntity() != null)
             {
                 module.click();
             }

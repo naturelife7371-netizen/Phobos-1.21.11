@@ -6,6 +6,7 @@ import me.earth.earthhack.impl.Earthhack;
 import me.earth.earthhack.impl.event.events.network.PacketEvent;
 import me.earth.earthhack.impl.event.listeners.ModuleListener;
 import me.earth.earthhack.pingbypass.PingBypass;
+import net.minecraft.network.PacketByteBuf;
 import net.minecraft.client.gui.screen.DisconnectedScreen;
 import net.minecraft.client.gui.screen.TitleScreen;
 import net.minecraft.network.packet.s2c.common.CustomPayloadS2CPacket;
@@ -38,10 +39,12 @@ public class ListenerEnablePingBypass extends ModuleListener<PingBypassModule, P
                 mc.execute(() -> mc.setScreen(
                     new DisconnectedScreen(new TitleScreen(),
                                         Text.translatable("connect.failed"), reason)));
+                release(event.getPacket());
                 return;
             }
 
             event.setCancelled(true);
+            release(event.getPacket());
             if (module.allowEnable.getValue() && !module.isEnabled()
                 && TimeUnit.NANOSECONDS.toSeconds(System.nanoTime() - lastRequest) > 5)
             {
@@ -51,6 +54,14 @@ public class ListenerEnablePingBypass extends ModuleListener<PingBypassModule, P
                 module.enable();
                 module.shouldDisconnect = true;
             }
+        }
+    }
+
+    /** The payload decoder made a private copy that nobody else releases. */
+    private static void release(CustomPayloadS2CPacket packet) {
+        PacketByteBuf buffer = PbCustomPayload.getBuffer(packet);
+        if (buffer.refCnt() > 0) {
+            buffer.release();
         }
     }
 

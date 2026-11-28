@@ -50,8 +50,24 @@ public class LegacyModulesFrame extends LegacyFrame {
                 Math.min(getScrollCurrentHeight(), screenHeight) + 1)) {
             return null;
         }
-        int row = (int) ((mouseY - getPosY() - getHeight() + getScrollY()) / 14F);
-        return row >= 0 && row < modules.size() ? modules.get(row) : null;
+        for (LegacyComponent component : getComponents()) {
+            if (!(component instanceof LegacyModuleComponent moduleComponent)) {
+                continue;
+            }
+            if (LegacyRender2D.mouseWithinBounds(mouseX, mouseY,
+                    moduleComponent.getFinishedX(), moduleComponent.getFinishedY(),
+                    moduleComponent.getWidth(), moduleComponent.getHeight())) {
+                return moduleComponent.getModule();
+            }
+            for (LegacyComponent child : moduleComponent.getComponents()) {
+                if (LegacyRender2D.mouseWithinBounds(mouseX, mouseY,
+                        child.getFinishedX(), child.getFinishedY(),
+                        child.getWidth(), child.getHeight())) {
+                    return moduleComponent.getModule();
+                }
+            }
+        }
+        return null;
     }
 
     public void settingsOpener(Consumer<Module> opener) {
@@ -146,7 +162,7 @@ public class LegacyModulesFrame extends LegacyFrame {
     @Override
     public void mouseClicked(Click click) {
         super.mouseClicked(click);
-        float scrollMaxHeight = screenHeight - getHeight();
+        float scrollMaxHeight = screenHeight;
         if (isExtended() && LegacyRender2D.mouseWithinBounds(click.x(), click.y(),
                 getPosX(), getPosY() + getHeight(), getWidth(),
                 Math.min(getScrollCurrentHeight(), scrollMaxHeight) + 1)) {

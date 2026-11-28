@@ -36,20 +36,20 @@ final class ListenerEntityVelocity extends
                             v.x * module.horizontal.getValue(),
                             v.y * module.vertical.getValue(),
                             v.z * module.horizontal.getValue());
-                    EntityVelocityUpdateS2CPacket toClient =
-                            new EntityVelocityUpdateS2CPacket(
-                                    velocity.getEntityId(), scaled);
                     if (PingBypass.isConnected()
                         && module.fixPingBypass.getValue())
                     {
                         event.setPingBypassCancelled(true);
-                        PingBypass.sendPacket(toClient);
+                        PingBypass.sendPacket(velocity);
                     }
-                    else
-                    {
-                        mc.player.networkHandler.sendPacket(toClient);
-                    }
+
+                    // EntityVelocityUpdateS2CPacket is an S2C packet. Sending
+                    // it through the client handler would send it to the
+                    // server, so re-apply the scaled copy locally instead.
                     event.setCancelled(true);
+                    new EntityVelocityUpdateS2CPacket(
+                            velocity.getEntityId(), scaled)
+                            .apply(mc.player.networkHandler);
                 }
             }
         }
