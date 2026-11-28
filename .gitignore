@@ -1,0 +1,7 @@
+.gradle/
+build/
+run/
+*.log
+javac.*.args
+.DS_Store
+Thumbs.db
