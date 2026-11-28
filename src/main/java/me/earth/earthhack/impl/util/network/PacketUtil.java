@@ -83,6 +83,11 @@ public class PacketUtil implements Globals
                         "PlayerInteractEntityC2SPacket attack constructor");
             }
 
+            // Production mappings make this constructor private. It must be
+            // opened before the probe below, otherwise <clinit> fails and
+            // every module registered after AntiPackets disappears.
+            ctor.setAccessible(true);
+
             Field attack = null;
             for (Field candidate :
                     PlayerInteractEntityC2SPacket.class.getDeclaredFields())

@@ -28,9 +28,16 @@ public class ArrayEntry implements Globals {
     }
 
     public void drawArrayEntry(float desiredX, float desiredY) {
+        // If module registration was interrupted the HUD instance may not
+        // exist yet. Never crash the render thread because of that.
+        HUD hud = HUD_MODULE_CACHE.get();
+        if (hud == null || mc.getCurrentFps() == 0) {
+            return;
+        }
+
         final float textWidth = HUD.RENDERER.getStringWidth(ModuleUtil.getHudName(getModule()));
         final float xSpeed = textWidth / (mc.getCurrentFps() >> 2);
-        DrawContext context = HUD_MODULE_CACHE.get().getDrawContext();
+        DrawContext context = hud.getDrawContext();
         if (context != null) {
             context.getMatrices().pushMatrix();
             context.enableScissor((int) (desiredX - textWidth - 1),
@@ -38,7 +45,7 @@ public class ArrayEntry implements Globals {
                                   (int) (desiredX + 1),
                                   (int) (desiredY + HUD.RENDERER.getStringHeightI() + 3));
         }
-        HUD_MODULE_CACHE.get().renderText(ModuleUtil.getHudName(getModule()), getX(), desiredY);
+        hud.renderText(ModuleUtil.getHudName(getModule()), getX(), desiredY);
         if (context != null) {
             context.disableScissor();
             context.getMatrices().popMatrix();
@@ -64,7 +71,7 @@ public class ArrayEntry implements Globals {
             if (!shouldDelete()) {
                 setX(getX() + xSpeed);
             } else {
-                HUD_MODULE_CACHE.get().getRemoveEntries().put(module,this);
+                hud.getRemoveEntries().put(module,this);
             }
             setAtDesired(false);
             stopWatch.reset();
