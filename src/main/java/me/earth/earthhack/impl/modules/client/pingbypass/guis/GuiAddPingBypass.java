@@ -172,7 +172,8 @@ public class GuiAddPingBypass extends Screen
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float partialTicks)
     {
-        this.renderBackground(context, mouseX, mouseY, partialTicks);
+        // Screen.render() already renders the background; calling it here a
+        // second time trips the one-blur-per-frame limit in 1.21.11.
         context.drawCenteredTextWithShadow(this.textRenderer, "Edit PingBypass",
                 this.width / 2, 17, 16777215);
         context.drawTextWithShadow(this.textRenderer, "Proxy-IP",

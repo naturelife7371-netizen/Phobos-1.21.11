@@ -6,6 +6,7 @@ import me.earth.earthhack.api.cache.ModuleCache;
 import me.earth.earthhack.api.event.bus.instance.Bus;
 import me.earth.earthhack.impl.core.ducks.network.INetworkManager;
 import me.earth.earthhack.impl.event.events.network.PacketEvent;
+import me.earth.earthhack.impl.modules.client.accountspoof.ListenerLoginStart;
 import me.earth.earthhack.impl.modules.Caches;
 import me.earth.earthhack.impl.modules.misc.logger.Logger;
 import me.earth.earthhack.impl.modules.misc.logger.util.LoggerMode;
@@ -26,6 +27,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.concurrent.TimeUnit;
@@ -124,6 +126,16 @@ public abstract class MixinNetworkManager implements INetworkManager
     public NetworkSide getPacketDirection()
     {
         return side;
+    }
+
+    /** Immutable 1.21.11 login packets are replaced, never mutated. */
+    @ModifyVariable(
+        method = "send(Lnet/minecraft/network/packet/Packet;Lio/netty/channel/ChannelFutureListener;Z)V",
+        at = @At("HEAD"),
+        argsOnly = true)
+    private Packet<?> replaceLoginHelloPacket(Packet<?> packet)
+    {
+        return ListenerLoginStart.spoof(packet);
     }
 
     /**

@@ -42,14 +42,16 @@ public abstract class MixinEnumConnectionState implements IEnumConnectionState
                      "encode(Ljava/lang/Object;Ljava/lang/Object;)V"))
     @SuppressWarnings({"rawtypes", "unchecked"})
     public void encodeCustomPacket(PacketCodec codec,
-                                   ByteBuf buffer,
-                                   Packet<?> packet)
+                                   Object buffer,
+                                   Object packet)
     {
-        Packet<?> effective = replaceMutablePackets(packet);
+        // PacketCodec.encode is generic; Mixin sees the erased (Object,Object)
+        // descriptor in production and rejects a narrowed handler signature.
+        Packet<?> effective = replaceMutablePackets((Packet<?>) packet);
         Object encoded = effective instanceof PbPacket<?> pb
                 ? pb.toPacket()
                 : effective;
-        codec.encode(buffer, encoded);
+        codec.encode((ByteBuf) buffer, encoded);
     }
 
     private static Packet<?> replaceMutablePackets(Packet<?> packet)

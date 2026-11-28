@@ -1,54 +1,61 @@
 package me.earth.earthhack.impl.modules.client.accountspoof;
 
-import me.earth.earthhack.impl.event.events.network.PacketEvent;
-import me.earth.earthhack.impl.event.listeners.ModuleListener;
+import me.earth.earthhack.api.cache.ModuleCache;
+import me.earth.earthhack.impl.modules.Caches;
 import me.earth.earthhack.impl.util.text.ChatUtil;
 import me.earth.earthhack.impl.util.text.TextColor;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.c2s.login.LoginHelloC2SPacket;
 
-import java.lang.reflect.Field;
 import java.util.UUID;
 
-final class ListenerLoginStart extends ModuleListener<AccountSpoof, PacketEvent.Send<LoginHelloC2SPacket>> {
-    private static final Field NAME;
-    private static final Field PROFILE_ID;
+/**
+ * 1.21.11 packets are immutable records, so the legacy approach of reflecting
+ * into the fields of an already-created LoginHelloC2SPacket can neither resolve
+ * the obfuscated field names in production nor write final fields. The packet
+ * is replaced with a spoofed copy at the send boundary instead.
+ */
+public final class ListenerLoginStart
+{
+    private static final ModuleCache<AccountSpoof> ACCOUNT_SPOOF =
+            Caches.getModule(AccountSpoof.class);
 
-    static {
-        try {
-            NAME = LoginHelloC2SPacket.class.getDeclaredField("name");
-            PROFILE_ID = LoginHelloC2SPacket.class.getDeclaredField("profileId");
-            NAME.setAccessible(true);
-            PROFILE_ID.setAccessible(true);
-        } catch (ReflectiveOperationException e) {
-            throw new ExceptionInInitializerError(e);
+    private ListenerLoginStart()
+    {
+    }
+
+    public static Packet<?> spoof(Packet<?> packet)
+    {
+        if (!(packet instanceof LoginHelloC2SPacket))
+        {
+            return packet;
         }
-    }
 
-    public ListenerLoginStart(AccountSpoof module) {
-        super(module, PacketEvent.Send.class, LoginHelloC2SPacket.class);
-    }
+        AccountSpoof module = ACCOUNT_SPOOF.get();
+        if (module == null || !module.isEnabled())
+        {
+            return packet;
+        }
 
-    @Override
-    public void invoke(PacketEvent.Send<LoginHelloC2SPacket> event) {
-        if (mc.isInSingleplayer() && !module.spoofSP.getValue()) {
-            return;
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc != null && mc.isInSingleplayer() && !module.spoofSP.getValue())
+        {
+            return packet;
         }
 
         UUID uuid;
-        try {
+        try
+        {
             uuid = UUID.fromString(module.uuid.getValue());
-        } catch (IllegalArgumentException e) {
-            ChatUtil.sendMessageScheduled(TextColor.RED + "Bad UUID for AccountSpoof: " + e.getMessage());
+        }
+        catch (IllegalArgumentException e)
+        {
+            ChatUtil.sendMessageScheduled(
+                    TextColor.RED + "Bad UUID for AccountSpoof: " + e.getMessage());
             uuid = UUID.randomUUID();
         }
 
-        LoginHelloC2SPacket packet = event.getPacket();
-        try {
-            NAME.set(packet, module.accountName.getValue());
-            PROFILE_ID.set(packet, uuid);
-        } catch (IllegalAccessException e) {
-            throw new IllegalStateException(e);
-        }
+        return new LoginHelloC2SPacket(module.accountName.getValue(), uuid);
     }
-
 }

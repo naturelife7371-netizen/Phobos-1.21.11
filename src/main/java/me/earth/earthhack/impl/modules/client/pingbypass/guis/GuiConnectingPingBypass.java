@@ -216,7 +216,7 @@ public class GuiConnectingPingBypass extends Screen
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float partialTicks)
     {
-        this.renderBackground(context, mouseX, mouseY, partialTicks);
+        // Screen.render() already renders the background in 1.21.11.
         String message = this.networkManager == null
             ? "Authentication" : "Loading PingBypass";
         String dots = IdleUtil.getDots();

@@ -23,7 +23,6 @@ public class AccountSpoof extends Module {
 
     public AccountSpoof() {
         super("AccountSpoof", Category.Client);
-        this.listeners.add(new ListenerLoginStart(this));
         this.setData(new SimpleData(this, "Spoofs your name and uuid on cracked servers."));
         this.accountName.addObserver(e -> {
             if (!e.isCancelled()) {
