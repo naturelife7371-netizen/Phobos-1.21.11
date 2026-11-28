@@ -111,6 +111,7 @@ public class ServerTimeHelper extends SubscriberImpl implements Globals
                     Swing.Packet.swing(hand);
                     Swing.Client.swing(hand);
                 }
+                PacketUtil.doRotationUncancelled(hitVec);
                 mc.player.networkHandler.sendPacket(
                         PacketUtil.placePacket(hand,
                                 new net.minecraft.util.hit.BlockHitResult(

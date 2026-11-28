@@ -8,11 +8,15 @@ import me.earth.earthhack.impl.core.hook.EnderCrystalModelHooks;
 import me.earth.earthhack.impl.core.util.RenderManagerHooks;
 import me.earth.earthhack.impl.event.events.render.CrystalRenderEvent;
 import me.earth.earthhack.impl.modules.Caches;
+import me.earth.earthhack.impl.modules.render.ModelRenderBridge;
 import me.earth.earthhack.impl.modules.render.crystalscale.CrystalScale;
 import me.earth.earthhack.impl.util.animation.TimeAnimation;
 import me.earth.earthhack.impl.util.render.RenderAdapter;
 import net.minecraft.client.model.Model;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.command.ModelCommandRenderer;
 import net.minecraft.client.render.command.OrderedRenderCommandQueue;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import net.minecraft.client.render.entity.EndCrystalEntityRenderer;
 import net.minecraft.client.render.entity.model.EndCrystalEntityModel;
 import net.minecraft.client.render.entity.state.EndCrystalEntityRenderState;
@@ -52,6 +56,11 @@ public abstract class MixinRenderEnderCrystal implements IRenderEnderCrystal
 
     private float scale;
     private boolean scaleApplied;
+    private EndCrystalEntity currentEntity;
+    private EndCrystalEntityRenderState currentState;
+    private MatrixStack modelMatrices;
+    private boolean skipModel;
+    private boolean modelEventPosted;
 
     @Inject(
         method = "render(Lnet/minecraft/client/render/entity/state/EndCrystalEntityRenderState;Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/command/OrderedRenderCommandQueue;Lnet/minecraft/client/render/state/CameraRenderState;)V",
@@ -71,6 +80,11 @@ public abstract class MixinRenderEnderCrystal implements IRenderEnderCrystal
         }
 
         EnderCrystalModelHooks.register(model);
+        currentEntity = entity;
+        currentState = state;
+        skipModel = false;
+        modelEventPosted = false;
+        modelMatrices = null;
 
         float partialTicks = RenderAdapter.partialTicks();
         if (SCALE.isEnabled())
@@ -92,22 +106,9 @@ public abstract class MixinRenderEnderCrystal implements IRenderEnderCrystal
             scaleApplied = true;
         }
 
-        float limbSwingAmount = partialTicks * 3.0F;
-        float ageInTicks = state.age * 0.2F;
-        EndCrystalEntityRenderer renderer =
-            (EndCrystalEntityRenderer) (Object) this;
-        CrystalRenderEvent.Pre pre = new CrystalRenderEvent.Pre(
-            renderer, entity, model, 0.0F, limbSwingAmount, ageInTicks,
-            0.0F, 0.0F, 0.0625F);
-        Bus.EVENT_BUS.post(pre);
-        if (pre.isCancelled())
-        {
-            Bus.EVENT_BUS.post(new CrystalRenderEvent.Post(
-                renderer, entity, model, 0.0F, limbSwingAmount, ageInTicks,
-                0.0F, 0.0F, 0.0625F));
-            restoreScale(matrices);
-            ci.cancel();
-        }
+        // CrystalRenderEvent.Pre is posted from submitModelHook, where the
+        // vanilla 2x scale and -0.5 Y offset are already on the stack. Posting
+        // here drew Chams/ESP at half scale and half a block too high.
     }
 
     @Inject(
@@ -127,11 +128,84 @@ public abstract class MixinRenderEnderCrystal implements IRenderEnderCrystal
         }
 
         float partialTicks = RenderAdapter.partialTicks();
-        Bus.EVENT_BUS.post(new CrystalRenderEvent.Post(
-            (EndCrystalEntityRenderer) (Object) this, entity, model,
-            0.0F, partialTicks * 3.0F, state.age * 0.2F,
-            0.0F, 0.0F, 0.0625F));
+        if (modelMatrices != null)
+        {
+            ModelRenderBridge.setModelMatrices(modelMatrices);
+        }
+        try
+        {
+            Bus.EVENT_BUS.post(new CrystalRenderEvent.Post(
+                (EndCrystalEntityRenderer) (Object) this, entity, model,
+                0.0F, partialTicks * 3.0F, state.age * 0.2F,
+                0.0F, 0.0F, 0.0625F));
+        }
+        finally
+        {
+            ModelRenderBridge.clearModelMatrices();
+        }
         restoreScale(matrices);
+        currentEntity = null;
+        currentState = null;
+        modelMatrices = null;
+    }
+
+    /** Posts the crystal model event with the fully transformed pose. */
+    @Redirect(
+        method = "render(Lnet/minecraft/client/render/entity/state/EndCrystalEntityRenderState;Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/command/OrderedRenderCommandQueue;Lnet/minecraft/client/render/state/CameraRenderState;)V",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/client/render/command/OrderedRenderCommandQueue;" +
+                     "submitModel(Lnet/minecraft/client/model/Model;" +
+                     "Ljava/lang/Object;Lnet/minecraft/client/util/math/MatrixStack;" +
+                     "Lnet/minecraft/client/render/RenderLayer;IIILnet/minecraft/client/" +
+                     "render/command/ModelCommandRenderer$CrumblingOverlayCommand;)V"))
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private void submitModelHook(OrderedRenderCommandQueue queue,
+                                 Model model,
+                                 Object renderState,
+                                 MatrixStack matrices,
+                                 RenderLayer layer,
+                                 int light,
+                                 int overlay,
+                                 int color,
+                                 ModelCommandRenderer.CrumblingOverlayCommand crumblingOverlay)
+    {
+        if (!ModelRenderBridge.isAvailable())
+        {
+            queue.submitModel(model, renderState, matrices, layer, light,
+                              overlay, color, crumblingOverlay);
+            return;
+        }
+
+        if (!modelEventPosted)
+        {
+            modelEventPosted = true;
+            modelMatrices = matrices;
+            ModelRenderBridge.setModelMatrices(matrices);
+            try
+            {
+                EndCrystalEntityRenderer renderer =
+                    (EndCrystalEntityRenderer) (Object) this;
+                EndCrystalEntityRenderState state = currentState;
+                CrystalRenderEvent.Pre pre = new CrystalRenderEvent.Pre(
+                    renderer, currentEntity, this.model, 0.0F,
+                    RenderAdapter.partialTicks() * 3.0F,
+                    state == null ? 0.0F : state.age * 0.2F,
+                    0.0F, 0.0F, 0.0625F);
+                Bus.EVENT_BUS.post(pre);
+                skipModel = pre.isCancelled();
+            }
+            finally
+            {
+                ModelRenderBridge.clearModelMatrices();
+            }
+        }
+
+        if (!skipModel)
+        {
+            queue.submitModel(model, renderState, matrices, layer, light,
+                              overlay, color, crumblingOverlay);
+        }
     }
 
     private void restoreScale(MatrixStack matrices)

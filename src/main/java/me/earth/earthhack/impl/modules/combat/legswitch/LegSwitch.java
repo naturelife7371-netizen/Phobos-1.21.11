@@ -32,6 +32,7 @@ import me.earth.earthhack.impl.util.minecraft.InventoryUtil;
 import me.earth.earthhack.impl.util.minecraft.Swing;
 import me.earth.earthhack.impl.util.minecraft.blocks.BlockUtil;
 import me.earth.earthhack.impl.util.minecraft.blocks.states.BlockStateHelper;
+import me.earth.earthhack.impl.util.helpers.blocks.BlockPlacingModule;
 import me.earth.earthhack.impl.util.network.PacketUtil;
 import me.earth.earthhack.impl.util.thread.Locks;
 import net.minecraft.block.BlockState;
@@ -376,7 +377,9 @@ public class LegSwitch extends RemovingItemAddingModule
         }
         else
         {
-            result = new BlockHitResult(new Vec3d(0.5,1.0,0.5), Direction.UP, net.minecraft.util.math.BlockPos.ofFloored(new Vec3d(0.5,1.0,0.5)), false);
+            result = new BlockHitResult(
+                    BlockPlacingModule.faceHitVec(targetPos, Direction.UP),
+                    Direction.UP, targetPos, false);
             rotations = null;
         }
 
@@ -464,6 +467,7 @@ public class LegSwitch extends RemovingItemAddingModule
             if (finalPath != null)
             {
                 InventoryUtil.switchTo(finalObbySlot);
+                Hand obbyHand = InventoryUtil.getHand(finalObbySlot);
                 for (int i = 0; i < finalPath.getPath().length; i++)
                 {
                     Ray ray = finalPath.getPath()[i];
@@ -477,7 +481,7 @@ public class LegSwitch extends RemovingItemAddingModule
                             ray.getPos(), ray.getResult().getPos());
 
                     mc.player.networkHandler.sendPacket(
-                        PacketUtil.placePacket(hand,
+                        PacketUtil.placePacket(obbyHand,
                             new net.minecraft.util.hit.BlockHitResult(
                                 new net.minecraft.util.math.Vec3d(
                                     ray.getPos().getX() + f[0],
@@ -504,7 +508,7 @@ public class LegSwitch extends RemovingItemAddingModule
 
                     if (obbySwing.getValue() == PlaceSwing.Always)
                     {
-                        Swing.Packet.swing(hand);
+                        Swing.Packet.swing(obbyHand);
                     }
                 }
 
@@ -542,6 +546,9 @@ public class LegSwitch extends RemovingItemAddingModule
                 InventoryUtil.syncItem();
             }
 
+            PacketUtil.doRotation(rotations != null
+                    ? rotations
+                    : RotationUtil.getRotationsToTopMiddle(targetPos.up()));
             PlayerInteractBlockC2SPacket place =
                     PacketUtil.placePacket(hand,
                         new net.minecraft.util.hit.BlockHitResult(

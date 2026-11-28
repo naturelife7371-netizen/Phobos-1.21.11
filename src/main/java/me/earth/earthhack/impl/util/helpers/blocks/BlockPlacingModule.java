@@ -143,7 +143,8 @@ public abstract class BlockPlacingModule extends DisablingModule
         // servers reject that placement, so always place against the center
         // of the requested face instead.
         if (result.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK
-                || !result.getBlockPos().equals(on))
+                || !result.getBlockPos().equals(on)
+                || (facing != null && result.getSide() != facing))
         {
             hitVec = faceHitVec(on, facing);
         }
@@ -176,14 +177,7 @@ public abstract class BlockPlacingModule extends DisablingModule
         {
             rotations = helpingRotations;
         }
-        else if (rotate.getValue() == Rotate.Packet)
-        {
-            packets.add(new PlayerMoveC2SPacket.LookAndOnGround(
-                    helpingRotations[0],
-                    helpingRotations[1],
-                    getPlayer().isOnGround(),
-                    false));
-        }
+
 
         // The caller may have passed a missed ray (world origin) or a hit
         // belonging to another block. 1.21.11 bounds-checks the hit vector
@@ -198,6 +192,11 @@ public abstract class BlockPlacingModule extends DisablingModule
 
         float[] f = RayTraceUtil.hitVecToPlaceVec(on, hitVec);
         Hand hand = InventoryUtil.getHand(slot);
+        // Every placement needs a real look packet in the same batch, not
+        // only Rotate.Packet; Rotate.None just skips visual/motion spoofing.
+        packets.add(PacketUtil.rotation(helpingRotations[0],
+                                        helpingRotations[1],
+                                        getPlayer().isOnGround()));
         packets.add(PacketUtil.placePacket(hand,
                 new BlockHitResult(
                         new Vec3d(on.getX() + f[0],

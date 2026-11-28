@@ -9,6 +9,7 @@ import me.earth.earthhack.impl.util.helpers.blocks.modes.Rotate;
 import me.earth.earthhack.impl.util.math.rotation.RotationUtil;
 import me.earth.earthhack.impl.util.network.PacketUtil;
 import net.minecraft.network.packet.c2s.play.HandSwingC2SPacket;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.network.packet.s2c.play.EntitySpawnS2CPacket;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.BlockPos;
@@ -52,7 +53,9 @@ final class ListenerSpawnObject extends
 
                         // Receive is posted before the vanilla handler adds the
                         // crystal to the world, so attack the packet id directly
-                        // like the original did.
+                        // like the original did. Look at its spawn position.
+                        PacketUtil.doRotation(new Vec3d(
+                                packet.getX(), packet.getY(), packet.getZ()));
                         mc.player.networkHandler.sendPacket(
                             PacketUtil.attackPacket(packet.getEntityId()));
                         mc.player.networkHandler.sendPacket(

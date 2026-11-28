@@ -109,12 +109,9 @@ public class Step extends BlockESPModule
 
     protected boolean canStep()
     {
-        return !mc.player.isTouchingWater()
-                && mc.player.isOnGround()
-                && !mc.player.isHoldingOntoLadder()
-                && !mc.player.input.playerInput.jump()
-                && mc.player.verticalCollision
-                && mc.player.fallDistance < 0.1;
+        // Auto-step in every situation; the vanilla step-height hook decides
+        // whether there is actually a step to take.
+        return true;
     }
 
     protected void reset() {

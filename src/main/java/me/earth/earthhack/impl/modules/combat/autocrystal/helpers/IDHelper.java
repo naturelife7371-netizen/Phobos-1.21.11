@@ -183,7 +183,7 @@ public class IDHelper extends SubscriberImpl implements Globals
 
                 // Raw-ID attacks bypass the normal AutoCrystal rotation
                 // helper, so look at the entity when it is actually loaded.
-                PacketUtil.doRotation(entity);
+                PacketUtil.doRotationUncancelled(entity);
                 PlayerInteractEntityC2SPacket packet = PacketUtil.attackPacket(id);
                 mc.player.networkHandler.sendPacket(packet);
 

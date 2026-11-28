@@ -347,13 +347,16 @@ public class HelperRotation implements Globals
                     swing(finalHand, false);
                 }
 
+                // f holds block-face offsets, not yaw/pitch. Look at the same
+                // world-space point that is written into the place packet.
+                Vec3d placeVec = new Vec3d(pos.getX() + f[0],
+                                           pos.getY() + f[1],
+                                           pos.getZ() + f[2]);
+                PacketUtil.doRotationUncancelled(placeVec);
                 mc.player.networkHandler.sendPacket(
                     PacketUtil.placePacket(finalHand,
                         new net.minecraft.util.hit.BlockHitResult(
-                            new net.minecraft.util.math.Vec3d(pos.getX() + f[0],
-                                                             pos.getY() + f[1],
-                                                             pos.getZ() + f[2]),
-                            finalRay.getSide(), pos, false)));
+                            placeVec, finalRay.getSide(), pos, false)));
                 module.sequentialHelper.setExpecting(pos);
 
                 if (finalNoGodded)
@@ -419,6 +422,9 @@ public class HelperRotation implements Globals
                     swing(Hand.MAIN_HAND, true);
                 }
 
+                // RotationCanceller handles one path; all other break paths
+                // need an explicit look before the attack packet too.
+                PacketUtil.doRotationUncancelled(entity);
                 mc.player.networkHandler.sendPacket(packet);
                 attacked.set(true);
 
@@ -496,15 +502,12 @@ public class HelperRotation implements Globals
 
                 for (Ray ray : data.getPath())
                 {
-                    if (rotate == Rotate.Packet
-                        && !RotationUtil.isLegit(ray.getPos(), ray.getFacing()))
-                    {
-                        Managers.ROTATION.setBlocking(true);
-                        float[] r = ray.getRotations();
-                        PingBypass.sendToActualServer(
-                           PacketUtil.rotation(r[0], r[1], mc.player.isOnGround()));
-                        Managers.ROTATION.setBlocking(false);
-                    }
+                    ray.updateRotations(RotationUtil.getRotationPlayer());
+                    // Every obby click needs a real look packet, not just the
+                    // Rotate.Packet subsetting.
+                    Managers.ROTATION.setBlocking(true);
+                    PacketUtil.doRotation(ray.getRotations());
+                    Managers.ROTATION.setBlocking(false);
 
                     // dumbRay() produces a missed hit at the world origin.
                     // Never place with that vector: rebuild a valid hit on
@@ -595,6 +598,8 @@ public class HelperRotation implements Globals
             {
                 Ray ray = positions[i];
                 BlockPos pos = ray.getPos().offset(ray.getFacing());
+                ray.updateRotations(RotationUtil.getRotationPlayer());
+                PacketUtil.doRotationUncancelled(ray.getRotations());
                 PacketUtil.startDigging(pos, ray.getFacing().getOpposite());
                 PacketUtil.stopDigging( pos, ray.getFacing().getOpposite());
                 Swing.Packet.swing(Hand.MAIN_HAND);

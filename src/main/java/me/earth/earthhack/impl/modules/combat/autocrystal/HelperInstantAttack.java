@@ -67,7 +67,7 @@ public class HelperInstantAttack implements Globals
             }
 
             // Instant spawn attacks bypass the motion rotation flow entirely.
-            PacketUtil.doRotation(entityIn);
+            PacketUtil.doRotationUncancelled(entityIn);
             mc.player.networkHandler.sendPacket(p);
 
             if (module.breakSwing.getValue() == SwingTime.Post)

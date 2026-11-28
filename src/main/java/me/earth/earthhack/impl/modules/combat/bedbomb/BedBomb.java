@@ -3,7 +3,6 @@ package me.earth.earthhack.impl.modules.combat.bedbomb;
 import me.earth.earthhack.impl.util.network.PacketUtil;
 
 import net.minecraft.registry.tag.ItemTags;
-import me.earth.earthhack.impl.util.network.PacketUtil;
 import net.minecraft.util.math.MathHelper;
 import com.google.common.util.concurrent.AtomicDouble;
 import me.earth.earthhack.api.event.bus.EventListener;
@@ -351,10 +350,15 @@ public class BedBomb extends Module
                 }
             }
         } else if (event.getStage() == Stage.POST && finalPos != null) {
-            Vec3d hitVec = new Vec3d(finalPos.down()).add(0.5, 0.5, 0.5).add(new Vec3d(finalFacing.getOpposite().getVector()).multiply(0.5)); //ökjlsdhblknsö
+            BlockPos support = finalPos.down();
+            Vec3d hitVec = me.earth.earthhack.impl.util.helpers.blocks
+                    .BlockPlacingModule.faceHitVec(support, Direction.UP);
             PacketUtil.sneak(true);
             InventoryUtil.switchTo(bedSlot);
-            rightClickBlock(finalPos.down(), hitVec, bedSlot == -2 ? Hand.OFF_HAND : Hand.MAIN_HAND, Direction.UP, packet.getValue());
+            // rightClickBlock sends its own real look packet; do not let the
+            // pending motion spoof overwrite it.
+            shouldRotate.set(false);
+            rightClickBlock(support, hitVec, bedSlot == -2 ? Hand.OFF_HAND : Hand.MAIN_HAND, Direction.UP, packet.getValue());
             PacketUtil.sneak(false);
             placeTimer.reset();
             finalPos = null;

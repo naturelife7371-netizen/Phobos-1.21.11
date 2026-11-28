@@ -232,6 +232,8 @@ public class AntiSurround extends ObbyListenerModule<ListenerObby>
                 // TODO: fix this, I dont like this, too many switches!
                 int lastSlot = mc.player.getInventory().getSelectedSlot();
                 cooldownBypass.getValue().switchTo(toolSlot);
+                PacketUtil.doRotation(
+                        RotationUtil.getRotations(pos, finalFacing));
                 if (!isAnvil)
                 {
                     PacketUtil.startDigging(pos, finalFacing);

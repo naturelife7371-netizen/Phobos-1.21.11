@@ -55,6 +55,10 @@ public final class ModelRenderBridge
     private static final ThreadLocal<MatrixStack> MATRICES = new ThreadLocal<>();
     private static final ThreadLocal<VertexConsumerProvider> CONSUMERS =
             new ThreadLocal<>();
+    // Set by the submitModel redirect so custom geometry uses the same pose
+    // as the vanilla model instead of the stale entity-pass stack.
+    private static final ThreadLocal<MatrixStack> MODEL_MATRICES =
+            new ThreadLocal<>();
 
     static
     {
@@ -129,8 +133,30 @@ public final class ModelRenderBridge
         return MATRICES.get() != null && CONSUMERS.get() != null;
     }
 
+    public static void setModelMatrices(MatrixStack matrices)
+    {
+        if (matrices == null)
+        {
+            MODEL_MATRICES.remove();
+        }
+        else
+        {
+            MODEL_MATRICES.set(matrices);
+        }
+    }
+
+    public static void clearModelMatrices()
+    {
+        MODEL_MATRICES.remove();
+    }
+
     public static MatrixStack matrices()
     {
+        MatrixStack model = MODEL_MATRICES.get();
+        if (model != null)
+        {
+            return model;
+        }
         MatrixStack matrices = MATRICES.get();
         return matrices == null ? RenderAdapter.matrices() : matrices;
     }

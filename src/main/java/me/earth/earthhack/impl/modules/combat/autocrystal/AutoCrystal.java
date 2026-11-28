@@ -1266,6 +1266,7 @@ public class AutoCrystal extends Module
         return holdFacePlace.getValue()
                 && mc.currentScreen == null
                 && Mouse.isButtonDown(0)
+                && mc.player != null
                 && (!mc.player.getMainHandStack().isIn(ItemTags.PICKAXES)
                     || pickAxeHold.getValue())
                 || dangerFacePlace.getValue() && !Managers.SAFETY.isSafe()
@@ -1315,6 +1316,7 @@ public class AutoCrystal extends Module
     protected boolean shouldDanger()
     {
         return dangerSpeed.getValue()
+                && mc.player != null
                 && (!Managers.SAFETY.isSafe()
                 || EntityUtil.getHealth(mc.player) < dangerHealth.getValue());
     }
@@ -1424,6 +1426,10 @@ public class AutoCrystal extends Module
     }
 
     public boolean isEating() {
+        if (mc.player == null) {
+            return false;
+        }
+
         ItemStack stack = mc.player.getActiveItem();
         return mc.player.isUsingItem()
             && !stack.isEmpty()

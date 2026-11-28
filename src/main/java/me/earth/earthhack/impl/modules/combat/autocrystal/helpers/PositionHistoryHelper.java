@@ -86,13 +86,15 @@ public class PositionHistoryHelper extends SubscriberImpl implements Globals
         }
 
         Iterator<RotationHistory> itr = packets.iterator();
+        boolean skip = skipFirst;
         while (itr.hasNext())
         {
             RotationHistory next = itr.next();
-            if (skipFirst)
+            if (skip)
             {
                 // SkipFirst, since in most cases we
                 // already checked the first Rotations
+                skip = false;
                 continue;
             }
 

@@ -8,8 +8,6 @@ import me.earth.earthhack.impl.event.events.render.RenderLayersEvent;
 import me.earth.earthhack.impl.modules.Caches;
 import me.earth.earthhack.impl.modules.player.spectate.Spectate;
 import me.earth.earthhack.impl.modules.render.ModelRenderBridge;
-import me.earth.earthhack.impl.modules.render.chams.Chams;
-import me.earth.earthhack.impl.modules.render.chams.mode.ChamsMode;
 import me.earth.earthhack.impl.modules.render.esp.ESP;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.model.Model;
@@ -26,7 +24,6 @@ import net.minecraft.client.render.entity.state.LivingEntityRenderState;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.math.MathHelper;
-import org.lwjgl.opengl.GL11;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -52,14 +49,14 @@ public abstract class MixinRenderLivingBase
 {
     private static final ModuleCache<Spectate> SPECTATE =
         Caches.getModule(Spectate.class);
-    private static final ModuleCache<Chams> CHAMS =
-        Caches.getModule(Chams.class);
     private static final ModuleCache<ESP> ESP_MODULE =
         Caches.getModule(ESP.class);
 
     @Shadow protected List<FeatureRenderer<?, ?>> features;
 
     private LivingEntity currentEntity;
+    private LivingEntityRenderState currentState;
+    private MatrixStack modelMatrices;
     private boolean skipModel;
     private boolean modelEventPosted;
     private boolean skipFeatures;
@@ -161,6 +158,8 @@ public abstract class MixinRenderLivingBase
         skipModel = false;
         modelEventPosted = false;
         skipFeatures = false;
+        modelMatrices = null;
+        currentState = state;
 
         // The second LivingEntityRenderer mixin used to own these hooks.
         // Keep the same PRE/POST RenderLayersEvent contract in this single
@@ -174,32 +173,10 @@ public abstract class MixinRenderLivingBase
         Bus.EVENT_BUS.post(layers);
         skipFeatures = layers.isCancelled();
 
-        if (currentEntity != null
-                && CHAMS.returnIfPresent(
-                    c -> c.isValid(currentEntity, ChamsMode.Normal), false))
-        {
-            GL11.glEnable(GL11.GL_POLYGON_OFFSET_FILL);
-            GL11.glPolygonOffset(1.0f, -1100000.0f);
-        }
-
-        LivingEntityRenderer<?, ?, ?> renderer =
-            (LivingEntityRenderer<?, ?, ?>) (Object) this;
-        ModelRenderEvent.Pre event = new ModelRenderEvent.Pre(
-            renderer,
-            currentEntity,
-            getModel(),
-            state.limbSwingAnimationProgress,
-            state.limbSwingAmplitude,
-            state.age,
-            state.relativeHeadYaw,
-            state.pitch,
-            state.baseScale * state.ageScale);
-        Bus.EVENT_BUS.post(event);
-        if (event.isCancelled())
-        {
-            postModelPost(state);
-            skipModel = true;
-        }
+        // ModelRenderEvent.Pre is posted from submitModelHook below. At HEAD
+        // the vanilla model transforms (baseScale, head/body rotation and the
+        // -1.501 Y offset) have not been applied yet, so drawing custom model
+        // geometry here puts it at the wrong height and scale.
     }
 
     @Inject(
@@ -224,34 +201,40 @@ public abstract class MixinRenderLivingBase
             Stage.POST));
         skipFeatures = false;
 
-        if (currentEntity != null
-                && CHAMS.returnIfPresent(
-                    c -> c.isValid(currentEntity, ChamsMode.Normal), false))
-        {
-            GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
-            GL11.glPolygonOffset(1.0f, 1100000.0f);
-        }
+        currentState = null;
+        modelMatrices = null;
+        ModelRenderBridge.clearModelMatrices();
     }
 
     private void postModelPost(LivingEntityRenderState state)
     {
-        if (modelEventPosted)
+        if (!modelEventPosted)
         {
             return;
         }
-        modelEventPosted = true;
         LivingEntityRenderer<?, ?, ?> renderer =
             (LivingEntityRenderer<?, ?, ?>) (Object) this;
-        Bus.EVENT_BUS.post(new ModelRenderEvent.Post(
-            renderer,
-            currentEntity,
-            getModel(),
-            state.limbSwingAnimationProgress,
-            state.limbSwingAmplitude,
-            state.age,
-            state.relativeHeadYaw,
-            state.pitch,
-            state.baseScale * state.ageScale));
+        if (modelMatrices != null)
+        {
+            ModelRenderBridge.setModelMatrices(modelMatrices);
+        }
+        try
+        {
+            Bus.EVENT_BUS.post(new ModelRenderEvent.Post(
+                renderer,
+                currentEntity,
+                getModel(),
+                state.limbSwingAnimationProgress,
+                state.limbSwingAmplitude,
+                state.age,
+                state.relativeHeadYaw,
+                state.pitch,
+                state.baseScale * state.ageScale));
+        }
+        finally
+        {
+            ModelRenderBridge.clearModelMatrices();
+        }
     }
 
     /** Skips only submitModel when ModelRenderEvent.Pre was cancelled. */
@@ -278,7 +261,43 @@ public abstract class MixinRenderLivingBase
                                  int outlineColor,
                                  ModelCommandRenderer.CrumblingOverlayCommand crumblingOverlay)
     {
-        if (!skipModel || !ModelRenderBridge.isAvailable())
+        if (!ModelRenderBridge.isAvailable())
+        {
+            queue.submitModel(model, renderState, matrices, layer, light, overlay,
+                              color, sprite, outlineColor, crumblingOverlay);
+            return;
+        }
+
+        if (!modelEventPosted)
+        {
+            modelEventPosted = true;
+            modelMatrices = matrices;
+            ModelRenderBridge.setModelMatrices(matrices);
+            try
+            {
+                LivingEntityRenderer<?, ?, ?> renderer =
+                    (LivingEntityRenderer<?, ?, ?>) (Object) this;
+                LivingEntityRenderState state = currentState;
+                ModelRenderEvent.Pre event = new ModelRenderEvent.Pre(
+                    renderer,
+                    currentEntity,
+                    getModel(),
+                    state == null ? 0.0F : state.limbSwingAnimationProgress,
+                    state == null ? 0.0F : state.limbSwingAmplitude,
+                    state == null ? 0.0F : state.age,
+                    state == null ? 0.0F : state.relativeHeadYaw,
+                    state == null ? 0.0F : state.pitch,
+                    state == null ? 1.0F : state.baseScale * state.ageScale);
+                Bus.EVENT_BUS.post(event);
+                skipModel = event.isCancelled();
+            }
+            finally
+            {
+                ModelRenderBridge.clearModelMatrices();
+            }
+        }
+
+        if (!skipModel)
         {
             queue.submitModel(model, renderState, matrices, layer, light, overlay,
                               color, sprite, outlineColor, crumblingOverlay);

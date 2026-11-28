@@ -154,9 +154,21 @@ final class ListenerAntiTrap extends ObbyListener<AntiTrap>
             // get last, furthest away, pos.
             module.pos = positions.get(positions.size() - 1);
             module.rotations = RotationUtil.getRotationsToTopMiddle(module.pos.up());
-            module.result = RayTraceUtil.getBlockHitResult(module.rotations[0],
-                                                           module.rotations[1],
-                                                           3.0f);
+            net.minecraft.util.hit.BlockHitResult ray =
+                    RayTraceUtil.getBlockHitResult(module.rotations[0],
+                                                   module.rotations[1],
+                                                   3.0f);
+            module.result = ray.getType()
+                                    == net.minecraft.util.hit.HitResult.Type.BLOCK
+                    && ray.getBlockPos().equals(module.pos)
+                    && ray.getSide() == net.minecraft.util.math.Direction.UP
+                    ? ray
+                    : new net.minecraft.util.hit.BlockHitResult(
+                            me.earth.earthhack.impl.util.helpers.blocks.BlockPlacingModule
+                                    .faceHitVec(module.pos,
+                                                net.minecraft.util.math.Direction.UP),
+                            net.minecraft.util.math.Direction.UP,
+                            module.pos, false);
             if (module.rotate.getValue() == Rotate.Normal)
             {
                 event.setYaw(module.rotations[0]);

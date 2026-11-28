@@ -50,18 +50,22 @@ final class ListenerRender extends ModuleListener<ESP, Render3DEvent>
                     continue;
                 }
 
-                double x = Interpolation.interpolateLastTickPos(
-                        player.getX(), player.lastX)
-                        - Interpolation.getRenderPosX();
-                double y = Interpolation.interpolateLastTickPos(
-                        player.getY(), player.lastY)
-                        - Interpolation.getRenderPosY();
-                double z = Interpolation.interpolateLastTickPos(
-                        player.getZ(), player.lastZ)
-                        - Interpolation.getRenderPosZ();
+                double wx = Interpolation.interpolateLastTickPos(
+                        player.getX(), player.lastX);
+                double wy = Interpolation.interpolateLastTickPos(
+                        player.getY(), player.lastY);
+                double wz = Interpolation.interpolateLastTickPos(
+                        player.getZ(), player.lastZ);
+                double x = wx - Interpolation.getRenderPosX();
+                double y = wy - Interpolation.getRenderPosY();
+                double z = wz - Interpolation.getRenderPosZ();
 
                 bb.setBB(x - 0.1, y, z - 0.1, x + 0.1, y, z + 0.1);
-                if (frustum != null && !frustum.isVisible(bb)) {
+                // Frustum culling is world-space; MutableBB stores the
+                // camera-relative coordinates used for drawing.
+                if (frustum != null && !frustum.isVisible(new Box(
+                        wx - 0.1, wy, wz - 0.1,
+                        wx + 0.1, wy, wz + 0.1))) {
                     continue;
                 }
 

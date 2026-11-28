@@ -230,6 +230,7 @@ final class ListenerAnvilAura extends ObbyListener<AnvilAura>
                                     int last = mc.player.getInventory().getSelectedSlot();
                                     InventoryUtil.switchTo(module.pickSlot);
 
+                                    PacketUtil.doRotation(module.rotations);
                                     PacketUtil.stopDigging(
                                             module.minePos, module.mineFacing);
 
@@ -539,6 +540,7 @@ final class ListenerAnvilAura extends ObbyListener<AnvilAura>
             module.stage = AnvilStage.MINE;
             module.action = () ->
             {
+                PacketUtil.doRotation(module.rotations);
                 PacketUtil.startDigging(module.minePos, module.mineFacing);
                 mc.player.swingHand(Hand.MAIN_HAND);
                 module.mineTimer.reset();

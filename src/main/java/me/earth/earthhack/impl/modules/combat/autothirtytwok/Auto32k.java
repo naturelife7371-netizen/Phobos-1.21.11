@@ -1,6 +1,7 @@
 package me.earth.earthhack.impl.modules.combat.autothirtytwok;
 
 import net.minecraft.registry.tag.ItemTags;
+import me.earth.earthhack.impl.util.helpers.blocks.BlockPlacingModule;
 import me.earth.earthhack.impl.util.network.PacketUtil;
 import net.minecraft.util.math.MathHelper;
 import me.earth.earthhack.api.cache.ModuleCache;
@@ -226,12 +227,12 @@ public class Auto32k extends Module {
                     int pickaxeSlot = InventoryUtil.findHotbarItem(Items.DIAMOND_PICKAXE);
                     if (pickaxeSlot != -1) {
                         InventoryUtil.switchTo(pickaxeSlot);
+                        // Send the real look first; arming the motion spoof
+                        // afterwards keeps it for the next motion packet.
+                        PacketUtil.doRotation(hopperPos.up());
                         if (rotate.getValue()) {
                             rotateToPos(hopperPos.up(), null);
                         }
-                        // Legacy spoofing alone is not a real look packet;
-                        // strict servers need the target rotation on record.
-                        PacketUtil.doRotation(hopperPos.up());
                         mc.interactionManager.attackBlock(hopperPos.up(), mc.player.getHorizontalFacing());
                         mc.interactionManager.attackBlock(hopperPos.up(), mc.player.getHorizontalFacing());
                         mc.player.swingHand(Hand.MAIN_HAND);
@@ -302,12 +303,12 @@ public class Auto32k extends Module {
                     int pickaxeSlot = InventoryUtil.findHotbarItem(Items.DIAMOND_PICKAXE);
                     if (pickaxeSlot != -1) {
                         InventoryUtil.switchTo(pickaxeSlot);
+                        // Send the real look first; arming the motion spoof
+                        // afterwards keeps it for the next motion packet.
+                        PacketUtil.doRotation(hopperPos.up());
                         if (rotate.getValue()) {
                             rotateToPos(hopperPos.up(), null);
                         }
-                        // Legacy spoofing alone is not a real look packet;
-                        // strict servers need the target rotation on record.
-                        PacketUtil.doRotation(hopperPos.up());
                         mc.interactionManager.attackBlock(hopperPos.up(), mc.player.getHorizontalFacing());
                         mc.interactionManager.attackBlock(hopperPos.up(), mc.player.getHorizontalFacing());
                         mc.player.swingHand(Hand.MAIN_HAND);
@@ -903,16 +904,17 @@ public class Auto32k extends Module {
         PacketUtil.sneak(false);
         //mc.player.setSneaking(false);
         //}
-        Vec3d hitVec = new Vec3d(pos).add(0.5, -0.5, 0.5);
+        Direction facing = Direction.UP;
+        if (finalDispenserData != null && finalDispenserData.getDispenserPos() != null && finalDispenserData.getDispenserPos().equals(pos) && pos.getY() > BlockPos.ofFloored(mc.player.getEntityPos()).up().getY()) {
+            facing = Direction.DOWN;
+        }
+        // 1.21.11 bounds-checks the hit vector against the clicked block.
+        Vec3d hitVec = BlockPlacingModule.faceHitVec(pos, facing);
 
         if (rotate.getValue()) {
             rotateToPos(null, hitVec);
         }
 
-        Direction facing = Direction.UP;
-        if (finalDispenserData != null && finalDispenserData.getDispenserPos() != null && finalDispenserData.getDispenserPos().equals(pos) && pos.getY() > BlockPos.ofFloored(mc.player.getEntityPos()).up().getY()) {
-            facing = Direction.DOWN;
-        }
         rightClickBlock(pos, hitVec, shulkerSlot == -2 ? Hand.OFF_HAND : Hand.MAIN_HAND, facing, packet.getValue(), swing.getValue());
         mc.player.swingHand(Hand.MAIN_HAND);
         // mc.rightClickDelayTimer = 4;
@@ -1017,7 +1019,7 @@ public class Auto32k extends Module {
         //mc.player.setSneaking(true);
         //}
 
-        Vec3d rotationVec = null;
+        Vec3d rotationVec = hitVec;
         Direction facings = Direction.UP;
         if (rotate.getValue()) {
             if (blocksPerPlace.getValue() > 1) {

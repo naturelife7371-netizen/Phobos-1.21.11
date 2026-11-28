@@ -123,6 +123,8 @@ public abstract class ObbyModule extends BlockPlacingModule
     public final StopWatch attackTimer = new StopWatch();
     /** The attack packet for a blocking crystal */
     public PlayerInteractEntityC2SPacket attacking = null;
+    /** Rotation towards the crystal that {@link #attacking} targets. */
+    public float[] attackRotations = null;
 
     protected ObbyModule(String name, Category category)
     {
@@ -172,6 +174,7 @@ public abstract class ObbyModule extends BlockPlacingModule
     protected void onEnable()
     {
         attacking = null;
+        attackRotations = null;
     }
 
     @Override
@@ -211,8 +214,9 @@ public abstract class ObbyModule extends BlockPlacingModule
                 }
 
                 // The attack packet is sent outside the placement packet
-                // list; it still needs a legitimate look at its target.
-                PacketUtil.doRotation(rotations);
+                // list; look at the crystal it targets, not the place face.
+                PacketUtil.doRotation(
+                        attackRotations != null ? attackRotations : rotations);
                 PingBypass.sendToActualServer(attacking);
                 Swing.Packet.swing(Hand.MAIN_HAND);
 
@@ -225,6 +229,7 @@ public abstract class ObbyModule extends BlockPlacingModule
 
                 attackTimer.reset();
                 attacking = null;
+                attackRotations = null;
             }
 
             return super.execute();
@@ -326,6 +331,7 @@ public abstract class ObbyModule extends BlockPlacingModule
                     if (pop.getValue().shouldPop(damage, popTime.getValue()))
                     {
                         attackPacket = PacketUtil.attackPacket(entity.getId());
+                        attackRotations = RotationUtil.getRotations(entity);
                         continue;
                     }
                 }

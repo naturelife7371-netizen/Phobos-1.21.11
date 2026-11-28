@@ -90,8 +90,34 @@ public class PacketUtil implements Globals
                 if (Modifier.isStatic(candidate.getModifiers())
                         && candidate.getType() == handlerType)
                 {
-                    attack = candidate;
-                    break;
+                    // Several handlers share this type in 1.21.11. Probe the
+                    // value instead of trusting declaration order so raw-ID
+                    // attacks always use the ATTACK strategy.
+                    candidate.setAccessible(true);
+                    Object value = candidate.get(null);
+                    PlayerInteractEntityC2SPacket probe =
+                        (PlayerInteractEntityC2SPacket) ctor.newInstance(
+                            0, false, value);
+                    boolean[] isAttack = new boolean[1];
+                    probe.handle(new PlayerInteractEntityC2SPacket.Handler()
+                    {
+                        @Override
+                        public void interact(Hand hand) { }
+
+                        @Override
+                        public void interactAt(Hand hand, Vec3d pos) { }
+
+                        @Override
+                        public void attack()
+                        {
+                            isAttack[0] = true;
+                        }
+                    });
+                    if (isAttack[0])
+                    {
+                        attack = candidate;
+                        break;
+                    }
                 }
             }
 
@@ -186,8 +212,14 @@ public class PacketUtil implements Globals
         {
             NetworkUtil.send(confirm);
             Managers.ROTATION.setBlocking(true);
-            NetworkUtil.send(posRot);
-            Managers.ROTATION.setBlocking(false);
+            try
+            {
+                NetworkUtil.send(posRot);
+            }
+            finally
+            {
+                Managers.ROTATION.setBlocking(false);
+            }
         }
         else
         {
@@ -529,6 +561,40 @@ public class PacketUtil implements Globals
         if (mc.player != null && pos != null)
         {
             doRotation(RotationUtil.getRotations(pos, facing));
+        }
+    }
+
+    /**
+     * Sends a look packet that the module's own RotationCanceller must not
+     * swallow. Used for the real rotations that precede direct interactions.
+     */
+    public static void doRotationUncancelled(float[] rotations)
+    {
+        boolean previous = Managers.ROTATION.isBlocking();
+        Managers.ROTATION.setBlocking(true);
+        try
+        {
+            doRotation(rotations);
+        }
+        finally
+        {
+            Managers.ROTATION.setBlocking(previous);
+        }
+    }
+
+    public static void doRotationUncancelled(Vec3d point)
+    {
+        if (mc.player != null && point != null)
+        {
+            doRotationUncancelled(RotationUtil.getRotations(point));
+        }
+    }
+
+    public static void doRotationUncancelled(Entity entity)
+    {
+        if (mc.player != null && entity != null)
+        {
+            doRotationUncancelled(RotationUtil.getRotations(entity));
         }
     }
 

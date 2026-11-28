@@ -14,7 +14,6 @@ public class ListenerRenderEntity
     @Override
     public void invoke(RenderEntityEvent event)
     {
-        if (true) return; // we will need this later for stenciling
         if (module.isValid(event.getEntity()) && !module.force) event.setCancelled(true);
     }
 }

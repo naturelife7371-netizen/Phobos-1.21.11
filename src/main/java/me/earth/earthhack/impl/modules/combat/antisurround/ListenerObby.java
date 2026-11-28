@@ -342,6 +342,7 @@ final class ListenerObby extends ObbyListener<AntiSurround>
         Direction facing = RayTraceUtil.getFacing(
                 RotationUtil.getRotationPlayer(), pos, true);
 
+        PacketUtil.doRotation(RotationUtil.getRotations(pos, facing));
         PacketUtil.startDigging(pos, facing);
         if (module.digSwing.getValue())
         {

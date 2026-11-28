@@ -93,7 +93,7 @@ public class RotationCanceller implements Globals
 
         ICPacketPlayer accessor = (ICPacketPlayer) last;
         float[] r = function.apply(x, y, z, yaw, pitch);
-        if (r[0] - yaw == 0.0 || r[1] - pitch == 0.0)
+        if (r[0] - yaw == 0.0 && r[1] - pitch == 0.0)
         {
             if (!accessor.isRotating()
                 && !accessor.isMoving()

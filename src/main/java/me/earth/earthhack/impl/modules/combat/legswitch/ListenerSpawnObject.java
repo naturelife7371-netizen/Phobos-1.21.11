@@ -8,6 +8,7 @@ import me.earth.earthhack.impl.modules.combat.legswitch.modes.LegAutoSwitch;
 import me.earth.earthhack.impl.util.math.rotation.RotationUtil;
 import me.earth.earthhack.impl.util.minecraft.DamageUtil;
 import me.earth.earthhack.impl.util.minecraft.InventoryUtil;
+import me.earth.earthhack.impl.util.helpers.blocks.BlockPlacingModule;
 import me.earth.earthhack.impl.util.network.PacketUtil;
 import me.earth.earthhack.impl.util.thread.Locks;
 import net.minecraft.client.network.ClientPlayerEntity;
@@ -81,7 +82,8 @@ final class ListenerSpawnObject extends
                 if (result == null)
                 {
                     result = new BlockHitResult(
-                            new Vec3d(0.5, 1.0, 0.5), Direction.UP, net.minecraft.util.math.BlockPos.ofFloored(new Vec3d(0.5, 1.0, 0.5)), false);
+                            BlockPlacingModule.faceHitVec(targetPos, Direction.UP),
+                            Direction.UP, targetPos, false);
                 }
 
                 entity.setUuid(packet.getUuid());
@@ -98,6 +100,7 @@ final class ListenerSpawnObject extends
                                     ? Hand.MAIN_HAND
                                     : Hand.OFF_HAND;
 
+                    PacketUtil.doRotation(entity);
                     player.networkHandler.sendPacket(
                             PlayerInteractEntityC2SPacket.attack(entity, mc.player.isSneaking()));
                     player.networkHandler.sendPacket(
@@ -105,6 +108,7 @@ final class ListenerSpawnObject extends
 
                     InventoryUtil.switchTo(slot);
 
+                    PacketUtil.doRotation(finalResult.getPos());
                     player.networkHandler.sendPacket(
                         PacketUtil.placePacket(hand,
                             new BlockHitResult(

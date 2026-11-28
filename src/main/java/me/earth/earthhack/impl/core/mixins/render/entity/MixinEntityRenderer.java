@@ -13,6 +13,7 @@ import me.earth.earthhack.impl.event.events.render.Render2DEvent;
 import me.earth.earthhack.impl.event.events.render.Render3DEvent;
 import me.earth.earthhack.impl.event.events.render.RenderEntitiesEvent;
 import me.earth.earthhack.impl.event.events.render.RenderItemActivationEvent;
+import me.earth.earthhack.impl.event.events.render.RenderSkyboxEvent;
 import me.earth.earthhack.impl.event.events.render.WorldRenderEvent;
 import me.earth.earthhack.impl.event.events.misc.ReachEvent;
 import me.earth.earthhack.impl.modules.Caches;
@@ -200,7 +201,13 @@ public abstract class MixinEntityRenderer
         // RenderSystem's global output override pointing at a stale attachment.
         // Every world frame starts from the vanilla target so a module toggle
         // or an exception cannot colour the following frames.
-        WorldRenderEvents.START_MAIN.register(context -> clearOutputOverrides());
+        WorldRenderEvents.START_MAIN.register(context ->
+        {
+            clearOutputOverrides();
+            Bus.EVENT_BUS.post(new RenderSkyboxEvent(
+                    context,
+                    context.gameRenderer().getCamera().getLastTickProgress()));
+        });
 
         // Old renderWorldPass: after clear, and the renderEntities RETURN post.
         WorldRenderEvents.AFTER_ENTITIES.register(context ->

@@ -151,7 +151,7 @@ public class Chams extends Module
 
         Color wireColor = wireFrameColor.getValue();
         ModelRenderBridge.wireframe(event.getModel(), wireColor.getRGB(),
-                lineWidth.getValue());
+                lineWidth.getValue(), wireWalls.getValue());
     }
 
     public boolean isValid(Entity entity, ChamsMode modeIn)

@@ -158,6 +158,10 @@ public class PistonAura extends BlockPlacingModule
         current      = null;
         index        = 0;
         reset        = false;
+        // Queued actions from the previous activation must not be drained
+        // into the new cycle on the next POST motion update.
+        actions.clear();
+        breakTimer.reset();
         packetTimer.reset();
         nextTimer.reset();
 

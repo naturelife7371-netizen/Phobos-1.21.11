@@ -166,6 +166,7 @@ import me.earth.earthhack.impl.modules.render.popchams.PopChams;
 import me.earth.earthhack.impl.modules.render.rainbowenchant.RainbowEnchant;
 import me.earth.earthhack.impl.modules.render.search.Search;
 import me.earth.earthhack.impl.modules.render.skeleton.Skeleton;
+import me.earth.earthhack.impl.modules.render.skybox.Skybox;
 import me.earth.earthhack.impl.modules.render.sounds.Sounds;
 import me.earth.earthhack.impl.modules.render.tracers.Tracers;
 import me.earth.earthhack.impl.modules.render.trails.Trails;
@@ -368,6 +369,7 @@ public class ModuleManager extends IterationRegister<Module>
         this.forceRegister(new PopChams());
         this.forceRegister(new ItemChams());
         this.forceRegister(new Ambience());
+        this.forceRegister(new Skybox());
 
         this.forceRegister(new PingBypassModule());
 

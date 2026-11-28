@@ -534,8 +534,10 @@ public enum SpeedMode implements Globals
             }
 
             double vanilla = MovementUtil.getSpeed(module.slow.getValue());
+            // Slightly faster than vanilla while staying a small, stateless
+            // ground-only multiplier; other modes are untouched.
             double target = Math.min(
-                    vanilla * module.grimFactor.getValue(),
+                    vanilla * module.grimFactor.getValue() * 1.01,
                     module.getCap());
             MovementUtil.strafe(event, target);
         }

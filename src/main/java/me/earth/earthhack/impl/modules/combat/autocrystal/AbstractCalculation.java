@@ -140,7 +140,7 @@ public abstract class AbstractCalculation<T extends CrystalData>
         }
         catch (Throwable t)
         {
-            t.printStackTrace();
+            Earthhack.getLogger().error("AutoCrystal calculation failed", t);
         }
     }
 
@@ -442,7 +442,9 @@ public abstract class AbstractCalculation<T extends CrystalData>
 
     protected boolean check()
     {
-        if (!module.spectator.getValue() && mc.player.isSpectator()
+        if (mc.player == null
+            || mc.world == null
+            || !module.spectator.getValue() && mc.player.isSpectator()
             || ANTISURROUND.returnIfPresent(AntiSurround::isActive, false)
             || LEG_SWITCH.returnIfPresent(LegSwitch::isActive, false)
             || raw == null
@@ -567,7 +569,7 @@ public abstract class AbstractCalculation<T extends CrystalData>
                 // This break path sends the attack directly; the rotation
                 // manager only rewrites the next motion packet, so the server
                 // sees an attack with no matching look unless we send one.
-                PacketUtil.doRotation(entity);
+                PacketUtil.doRotationUncancelled(entity);
                 mc.player.networkHandler.sendPacket(PlayerInteractEntityC2SPacket.attack(entity, mc.player.isSneaking()));
 
                 if (module.pseudoSetDead.getValue())

@@ -368,10 +368,8 @@ public class PositionData extends BasePath
 
     private static boolean checkLiquid(Block block, boolean water, boolean lava)
     {
-        return water && (block == Blocks.WATER
-                            || block == Blocks.WATER)
-                || lava && (block == Blocks.LAVA
-                            || block == Blocks.LAVA);
+        return water && block == Blocks.WATER
+            || lava && block == Blocks.LAVA;
     }
 
     public boolean isRaytraceBypass() {

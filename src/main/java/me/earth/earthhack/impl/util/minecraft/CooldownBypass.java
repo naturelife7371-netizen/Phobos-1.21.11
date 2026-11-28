@@ -16,15 +16,16 @@ public enum CooldownBypass {
     Slot() {
         @Override
         public void switchTo(int slot) {
-            InventoryUtil.switchToBypass(
-                InventoryUtil.hotbarToInventory(slot));
+            // switchToBypass already converts the hotbar slot internally.
+            InventoryUtil.switchToBypass(slot);
         }
     },
     Swap() {
         @Override
         public void switchTo(int slot) {
-            InventoryUtil.switchToBypassAlt(
-                InventoryUtil.hotbarToInventory(slot));
+            // Keep Swap distinct from Pick by using the SWAP click helper,
+            // which also takes a hotbar slot.
+            InventoryUtil.bypassSwitch(slot);
         }
     },
     Pick() {

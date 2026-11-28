@@ -144,20 +144,24 @@ public class ESP extends Module {
                     continue;
                 }
 
-                Box bb = storageBox(pos);
+                Box visible = storageWorldBox(pos);
                 if (tileEntity instanceof ChestBlockEntity) {
                     BlockPos adjacent = adjacentChest(tileEntity);
                     if (adjacent != null) {
-                        bb = bb.union(storageBox(adjacent));
+                        visible = visible.union(storageWorldBox(adjacent));
                     }
                 }
 
                 // Off-screen storages contribute nothing and used to be sent
-                // through the line consumer every frame.
-                if (frustum != null && !frustum.isVisible(bb)) {
+                // through the line consumer every frame. The frustum works in
+                // world space, so never feed it a camera-relative box.
+                if (frustum != null && !frustum.isVisible(visible)) {
                     continue;
                 }
 
+                Box bb = visible.offset(-Interpolation.getRenderPosX(),
+                                        -Interpolation.getRenderPosY(),
+                                        -Interpolation.getRenderPosZ());
                 RenderUtil.drawBox(bb, insideColor(tileEntity));
                 RenderUtil.drawOutline(bb, lineWidth.getValue(),
                         outlineColor(tileEntity));
@@ -167,12 +171,9 @@ public class ESP extends Module {
         }
     }
 
-    private Box storageBox(BlockPos pos) {
-        double x = pos.getX() - Interpolation.getRenderPosX();
-        double y = pos.getY() - Interpolation.getRenderPosY();
-        double z = pos.getZ() - Interpolation.getRenderPosZ();
-        return new Box(x + 0.0625, y, z + 0.0625,
-                x + 0.94, y + 0.875, z + 0.94);
+    private Box storageWorldBox(BlockPos pos) {
+        return new Box(pos.getX() + 0.0625, pos.getY(), pos.getZ() + 0.0625,
+                pos.getX() + 0.94, pos.getY() + 0.875, pos.getZ() + 0.94);
     }
 
     private BlockPos adjacentChest(BlockEntity tileEntity) {

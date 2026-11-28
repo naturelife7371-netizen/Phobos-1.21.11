@@ -9,6 +9,7 @@ import me.earth.earthhack.impl.event.listeners.ModuleListener;
 import me.earth.earthhack.impl.managers.Managers;
 import me.earth.earthhack.impl.modules.Caches;
 import me.earth.earthhack.impl.modules.combat.pistonaura.util.PistonStage;
+import me.earth.earthhack.impl.util.helpers.blocks.BlockPlacingModule;
 import me.earth.earthhack.impl.modules.player.noglitchblocks.NoGlitchBlocks;
 import me.earth.earthhack.impl.util.helpers.blocks.modes.Rotate;
 import me.earth.earthhack.impl.util.math.RayTraceUtil;
@@ -197,21 +198,11 @@ final class ListenerMotion extends ModuleListener<PistonAura, MotionUpdateEvent>
                                 module.current.getStartPos().up()))
                 {
                     float[] crystalRots = RotationUtil.getRotations(crystal);
-                    PlayerMoveC2SPacket rotation = null;
-                    if (module.rotate.getValue() == Rotate.Packet
-                            && module.rotations != null)
-                    {
-                        rotation =
-                                new PlayerMoveC2SPacket.LookAndOnGround(crystalRots[0],
-                                                           crystalRots[1],
-                                                           mc.player.isOnGround(), false);
-                    }
-                    else if (module.rotate.getValue() != Rotate.None)
+                    if (module.rotate.getValue() != Rotate.None)
                     {
                         module.rotations = crystalRots;
                     }
 
-                    PlayerMoveC2SPacket finalRotation = rotation;
                     module.actions.add(() ->
                     {
                         if (module.breakTimer
@@ -219,11 +210,9 @@ final class ListenerMotion extends ModuleListener<PistonAura, MotionUpdateEvent>
                                     && Managers.SWITCH.getLastSwitch() >=
                                         module.coolDown.getValue())
                         {
-                            if (finalRotation != null)
-                            {
-                                PingBypass.sendToActualServer(finalRotation);
-                            }
-
+                            // The attack is sent from the action queue, not
+                            // the motion event, so look at it for real.
+                            PacketUtil.doRotation(crystalRots);
                             PingBypass.sendToActualServer(
                                     PlayerInteractEntityC2SPacket.attack(crystal, mc.player.isSneaking()));
                             PingBypass.sendToActualServer(
@@ -322,10 +311,9 @@ final class ListenerMotion extends ModuleListener<PistonAura, MotionUpdateEvent>
                 }
                 else
                 {
-                    result = new BlockHitResult(new Vec3d(0.5, 1.0, 0.5),
-                                                 Direction.UP,
-                                                 net.minecraft.util.math.BlockPos.ofFloored(new Vec3d(0.5, 1.0, 0.5)),
-                                                 false);
+                    result = new BlockHitResult(
+                            BlockPlacingModule.faceHitVec(pos, Direction.UP),
+                            Direction.UP, pos, false);
                 }
 
                 // Opposite because tge PlacePacket gets the Opposite
@@ -384,12 +372,8 @@ final class ListenerMotion extends ModuleListener<PistonAura, MotionUpdateEvent>
                     }
                     break;
                 case Packet:
-                    PlayerMoveC2SPacket rotation =
-                            new PlayerMoveC2SPacket.LookAndOnGround(rotations[0],
-                                                       rotations[1],
-                                                       mc.player.isOnGround(), false);
-                    module.actions.add(() ->
-                           PingBypass.sendToActualServer(rotation));
+                    // The real look packet is sent with the place action
+                    // below; sending it here duplicated the same rotation.
                     break;
                 default:
             }
@@ -398,22 +382,37 @@ final class ListenerMotion extends ModuleListener<PistonAura, MotionUpdateEvent>
                                                                 rotations[0],
                                                                 rotations[1]);
 
-            float[] f = RayTraceUtil.hitVecToPlaceVec(pos.offset(facing),
-                                                      result.getPos());
-
             BlockPos on = module.stage == PistonStage.CRYSTAL
-                                ? pos
-                                : pos.offset(facing);
+                                 ? pos
+                                 : pos.offset(facing);
+            Direction side = facing.getOpposite();
+
+            // 1.21.11 validates the hit vector against the placed block. A
+            // missed ray or a ray on another block/face must not be used, and
+            // the relative vector must use the same base as the packet.
+            Vec3d hitVec = result.getPos();
+            if (result.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK
+                    || !result.getBlockPos().equals(on)
+                    || result.getSide() != side
+                    || hitVec.x < on.getX() || hitVec.x > on.getX() + 1
+                    || hitVec.y < on.getY() || hitVec.y > on.getY() + 1
+                    || hitVec.z < on.getZ() || hitVec.z > on.getZ() + 1)
+            {
+                hitVec = BlockPlacingModule.faceHitVec(on, side);
+            }
+
+            float[] f = RayTraceUtil.hitVecToPlaceVec(on, hitVec);
 
             module.clicked.add(mc.world.getBlockState(on).getBlock());
 
+            float[] finalRotations = rotations;
             PlayerInteractBlockC2SPacket place =
                     PacketUtil.placePacket(hand,
                         new net.minecraft.util.hit.BlockHitResult(
                             new net.minecraft.util.math.Vec3d(on.getX() + f[0],
                                                               on.getY() + f[1],
                                                               on.getZ() + f[2]),
-                            facing.getOpposite(), on, false));
+                            side, on, false));
 
             if (module.stage != PistonStage.CRYSTAL
                     && !module.packet.getValue()
@@ -435,6 +434,7 @@ final class ListenerMotion extends ModuleListener<PistonAura, MotionUpdateEvent>
 
             module.actions.add(() ->
             {
+                PacketUtil.doRotation(finalRotations);
                 PingBypass.sendToActualServer(place);
                 PingBypass.sendToActualServer(new HandSwingC2SPacket(hand));
 

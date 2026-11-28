@@ -14,7 +14,9 @@ public class ListenerRenderLayers extends ModuleListener<Chams, RenderLayersEven
     @Override
     public void invoke(RenderLayersEvent event)
     {
-        if (true) return; // we will need this later for stenciling
+        // Restore legacy feature suppression for Image Chams. The 1.21.11
+        // mixin already owns the PRE/POST contract, so a cancelled event
+        // suppresses vanilla armor/held-item layers for this entity only.
         if (module.isImageChams()
                 && module.isValid(event.getEntity())
                 && event.getEntity() != mc.getCameraEntity())

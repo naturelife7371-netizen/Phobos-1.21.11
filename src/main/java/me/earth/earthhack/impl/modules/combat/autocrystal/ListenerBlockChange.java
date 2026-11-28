@@ -24,6 +24,8 @@ final class ListenerBlockChange extends ModuleListener<AutoCrystal,
         {
             BlockUpdateS2CPacket packet = event.getPacket();
             if (packet.getState().getBlock() == Blocks.AIR
+                    && mc.player != null
+                    && mc.world != null
                     && mc.player.squaredDistanceTo(net.minecraft.util.math.Vec3d.ofCenter(packet.getPos())) < 40)
             {
                 event.addPostEvent(() ->

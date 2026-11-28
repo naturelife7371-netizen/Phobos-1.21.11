@@ -1,5 +1,6 @@
 package me.earth.earthhack.impl.modules.combat.bomber;
 
+import me.earth.earthhack.impl.util.helpers.blocks.BlockPlacingModule;
 import me.earth.earthhack.impl.util.network.PacketUtil;
 
 import me.earth.earthhack.api.cache.ModuleCache;
@@ -201,7 +202,9 @@ public class CrystalBomber extends Module {
                         case FirstHit:
                             if (mc.world.getBlockState(targetPos).getBlock() != Blocks.AIR /*|| hitAir.getValue()) && BlockUtil.canBreakNoAir(targetPos)*/) {
                                 if (SPEEDMINE.get().getPos() == null || !(new Vec3d(SPEEDMINE.get().getPos()).equals(new Vec3d(targetPos)))) {
-                                    mc.interactionManager.attackBlock(targetPos, mc.player.getHorizontalFacing().getOpposite());
+                                    Direction mineSide = mc.player.getHorizontalFacing().getOpposite();
+                                    PacketUtil.doRotation(RotationUtil.getRotations(targetPos, mineSide));
+                                    mc.interactionManager.attackBlock(targetPos, mineSide);
                                 } else if (new Vec3d(SPEEDMINE.get().getPos()).equals(new Vec3d(targetPos)) && (SPEEDMINE.get().getMode() == MineMode.Instant || SPEEDMINE.get().getMode() == MineMode.Civ)) {
                                     stage = CrystalBomberStage.Crystal;
                                     delayTimer.reset();
@@ -418,15 +421,14 @@ public class CrystalBomber extends Module {
     }
 
     public static void placeCrystalOnBlock(BlockPos pos, Hand hand, boolean swing, boolean exactHand) {
-        BlockHitResult result = mc.world.raycast(new net.minecraft.world.RaycastContext(new Vec3d(mc.player.getX(), mc.player.getY() + mc.player.getEyeHeight(mc.player.getPose()), mc.player.getZ()), new Vec3d(pos.getX() + .5, pos.getY() - .5d, pos.getZ() + .5), net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, net.minecraft.block.ShapeContext.absent()));
-        Direction facing = (result == null
-                || result.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK
-                || result.getSide() == null) ? Direction.UP : result.getSide();
+        // An end crystal is placed on the top face of its support block.
+        // The old ray targeted the bottom center and could disagree with
+        // the look packet and hit vector, so use the top face consistently.
+        Direction facing = Direction.UP;
+        Vec3d hitVec = BlockPlacingModule.faceHitVec(pos, facing);
         // The PRE motion event only spoofs yaw; send a real look packet too.
-        PacketUtil.doRotation(new Vec3d(pos.getX() + 0.5,
-                                        pos.getY() + 1.0,
-                                        pos.getZ() + 0.5));
-        mc.player.networkHandler.sendPacket(PacketUtil.placePacket(hand, new net.minecraft.util.hit.BlockHitResult(new net.minecraft.util.math.Vec3d(pos.getX() + 0, pos.getY() + 0, pos.getZ() + 0), facing, pos, false)));
+        PacketUtil.doRotation(hitVec);
+        mc.player.networkHandler.sendPacket(PacketUtil.placePacket(hand, new net.minecraft.util.hit.BlockHitResult(BlockPlacingModule.faceHitVec(pos, facing), facing, pos, false)));
         if (swing) {
             mc.player.networkHandler.sendPacket(new HandSwingC2SPacket(exactHand ? hand : Hand.MAIN_HAND));
         }
@@ -464,8 +466,14 @@ public class CrystalBomber extends Module {
         {
             BlockHitResult result =
                     RayTraceUtil.getBlockHitResult(rotations[0], rotations[1]);
+            Vec3d hitVec = result.getType()
+                                    == net.minecraft.util.hit.HitResult.Type.BLOCK
+                    && result.getBlockPos().equals(on)
+                    && result.getSide() == facing
+                    ? result.getPos()
+                    : BlockPlacingModule.faceHitVec(on, facing);
 
-            float[] f = RayTraceUtil.hitVecToPlaceVec(on, result.getPos());
+            float[] f = RayTraceUtil.hitVecToPlaceVec(on, hitVec);
             int lastSlot = mc.player.getInventory().getSelectedSlot();
             boolean sneaking = smartSneak.getValue()
                     && !SpecialBlocks.shouldSneak(on, true);

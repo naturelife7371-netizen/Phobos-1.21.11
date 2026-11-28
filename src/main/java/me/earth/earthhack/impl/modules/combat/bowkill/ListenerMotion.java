@@ -114,6 +114,7 @@ final class ListenerMotion extends ModuleListener<BowKiller, MotionUpdateEvent> 
                     = RotationUtil.getRotations(hitVec);
             event.setYaw(rotations[0]);
             event.setPitch(rotations[1]);
+            PacketUtil.doRotation(rotations);
             PacketUtil.sneak(true);
             mc.interactionManager.interactBlock(mc.player, Hand.MAIN_HAND, new net.minecraft.util.hit.BlockHitResult(hitVec, side2, neighbor, false));
             mc.player.swingHand(Hand.MAIN_HAND);

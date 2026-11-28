@@ -270,12 +270,16 @@ public abstract class MixinEntity implements IEntity, Globals
 
         if (isClientPlayer())
         {
+            // Keep the original (vanilla) height for POST: the module raises
+            // the return value, but the actual step must be compared against
+            // the height we started with, as in the original client.
+            float originalHeight = cir.getReturnValueF();
             StepEvent event = new StepEvent(Stage.PRE,
                                             getBoundingBox(),
-                                            cir.getReturnValueF());
+                                            originalHeight);
             Bus.EVENT_BUS.post(event);
-            prevHeight = event.getHeight();
-            cir.setReturnValue(prevHeight);
+            prevHeight = originalHeight;
+            cir.setReturnValue(event.getHeight());
         }
     }
 

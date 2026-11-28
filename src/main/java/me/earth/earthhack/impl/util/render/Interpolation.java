@@ -173,9 +173,11 @@ public class Interpolation implements Globals
 
     public static void setFrustum(Frustum frustum, Entity entity)
     {
-        double x = interpolateLastTickPos(entity.getX(), entity.lastX);
-        double y = interpolateLastTickPos(entity.getY(), entity.lastY);
-        double z = interpolateLastTickPos(entity.getZ(), entity.lastZ);
-        frustum.setPosition(x, y, z);
+        // Vanilla builds the frustum around Camera.getCameraPos(). Using the
+        // interpolated entity instead culls the lower/side parts of ESP in
+        // third person and when the camera lags behind the player.
+        frustum.setPosition(RenderAdapter.renderPosX(),
+                            RenderAdapter.renderPosY(),
+                            RenderAdapter.renderPosZ());
     }
 }
