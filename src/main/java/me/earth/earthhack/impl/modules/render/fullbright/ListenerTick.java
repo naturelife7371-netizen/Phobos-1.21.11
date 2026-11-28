@@ -20,7 +20,9 @@ final class ListenerTick extends ModuleListener<Fullbright, TickEvent>
             switch (module.mode.getValue())
             {
                 case Gamma:
-                    mc.options.getGamma().setValue(1000.0);
+                    // 1.21.11 clamps gamma to 0..1; 1000.0 was the 1.8 value
+                    // and is rejected on every tick by the option parser.
+                    mc.options.getGamma().setValue(1.0);
                     break;
                 case Potion:
                     mc.options.getGamma().setValue(1.0);

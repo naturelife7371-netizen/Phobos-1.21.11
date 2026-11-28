@@ -28,6 +28,10 @@ public class Fullbright extends Module
     @Override
     protected void onDisable()
     {
+        if (mode.getValue() == BrightMode.Gamma)
+        {
+            mc.options.getGamma().setValue(1.0D);
+        }
         if (mc.player != null && mode.getValue() == BrightMode.Potion)
         {
             mc.options.getGamma().setValue(1.0D);

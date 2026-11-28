@@ -75,10 +75,9 @@ public abstract class FramebufferShader extends Shader
         drawFramebuffer(framebuffer);
         stopShader();
 
-        if (framebuffer != null)
-        {
-            framebuffer.unbind();
-        }
+        // The first unbind already restored the vanilla output target. A
+        // second one restores null over a valid previous target and was
+        // leaving the composite source bound for subsequent vanilla draws.
 
         if (RenderAdapter.worldEvent() != null)
         {

@@ -1,5 +1,6 @@
 package me.earth.earthhack.impl.core.mixins.render.entity;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import me.earth.earthhack.impl.core.ducks.render.entity.IEntityRenderer;
 
 import me.earth.earthhack.api.cache.ModuleCache;
@@ -194,6 +195,12 @@ public abstract class MixinEntityRenderer
             return;
         }
 
+        // A pass that failed to restore its off-screen target used to leave
+        // RenderSystem's global output override pointing at a stale attachment.
+        // Every world frame starts from the vanilla target so a module toggle
+        // or an exception cannot colour the following frames.
+        WorldRenderEvents.START_MAIN.register(context -> clearOutputOverrides());
+
         // Old renderWorldPass: after clear, and the renderEntities RETURN post.
         WorldRenderEvents.AFTER_ENTITIES.register(context ->
         {
@@ -212,12 +219,14 @@ public abstract class MixinEntityRenderer
         // Old renderWorld RETURN post. guiScale was forced to 1 there.
         WorldRenderEvents.END_MAIN.register(context ->
         {
+            clearOutputOverrides();
             int guiScale = client.options.getGuiScale().getValue();
             client.options.getGuiScale().setValue(1);
             try {
                 Bus.EVENT_BUS.post(new WorldRenderEvent());
             } finally {
                 client.options.getGuiScale().setValue(guiScale);
+                clearOutputOverrides();
             }
         });
 
@@ -230,6 +239,12 @@ public abstract class MixinEntityRenderer
                                                  client.getWindow(),
                                                  tickCounter.getTickProgress(true)));
         });
+    }
+
+    private static void clearOutputOverrides()
+    {
+        RenderSystem.outputColorTextureOverride = null;
+        RenderSystem.outputDepthTextureOverride = null;
     }
 
     private void renderWeatherFabric(WorldRenderContext context)

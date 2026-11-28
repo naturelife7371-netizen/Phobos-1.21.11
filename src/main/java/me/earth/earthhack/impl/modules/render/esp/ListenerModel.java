@@ -28,13 +28,16 @@ final class ListenerModel extends ModuleListener<ESP, ModelRenderEvent.Pre>
         Color color = module.getEntityColor(event.getEntity());
 
         module.renderOne(width);
-        ModelRenderBridge.wireframe(event.getModel(), color.getRGB(),
-                width, true);
-        module.renderTwo();
-        module.renderThree();
-        module.renderFour(color);
-        ModelRenderBridge.wireframe(event.getModel(), color.getRGB(),
-                width, false);
-        module.renderFive();
+        try {
+            ModelRenderBridge.wireframe(event.getModel(), color.getRGB(),
+                    width, true);
+            module.renderTwo();
+            module.renderThree();
+            module.renderFour(color);
+            ModelRenderBridge.wireframe(event.getModel(), color.getRGB(),
+                    width, false);
+        } finally {
+            module.renderFive();
+        }
     }
 }
