@@ -43,7 +43,7 @@ A list of modules and features is in [SHOWCASE.md](SHOWCASE.md).
 
 ## Discord
 
-https://discord.gg/vjd6tgqfED
+https://discord.gg/bVCtdqeTRS
 
 ## Credits
 
