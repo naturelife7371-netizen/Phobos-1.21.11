@@ -15,7 +15,13 @@ final class ListenerRender extends ModuleListener<Surround, Render3DEvent> {
     @Override
     public void invoke(Render3DEvent event) {
         if (!module.render.getValue() || mc.world == null) return;
-        for (BlockPos pos : new java.util.HashSet<>(module.targets)) {
+        BlockPos[] positions;
+        try {
+            positions = module.targets.toArray(new BlockPos[0]);
+        } catch (Exception e) {
+            return;
+        }
+        for (BlockPos pos : positions) {
             if (pos == null) continue;
             Box bb = Interpolation.interpolatePos(pos, 1.0f);
             RenderUtil.renderBox(bb, module.renderColor.getValue(), module.outlineColor.getValue(), 1.5f);
