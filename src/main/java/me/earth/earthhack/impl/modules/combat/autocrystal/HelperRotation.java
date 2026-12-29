@@ -297,12 +297,8 @@ public class HelperRotation implements Globals
             BlockHitResult ray = RotationUtil.rayTraceTo(pos, mc.world);
             if (ray == null || !pos.equals(ray.getBlockPos()))
             {
-                if (!module.rotate.getValue().noRotate(ACRotate.Place)
-                    && !module.isNotCheckingRotations())
-                {
-                    return;
-                }
-
+                // Grim/GCD: don't hard-fail placement on raytrace mismatch.
+                // We send a GCD-fixed rotation packet right before placing.
                 ray = new BlockHitResult(
                         new Vec3d(pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5),
                         Direction.UP, pos, false);
@@ -399,13 +395,12 @@ public class HelperRotation implements Globals
         {
             WeaknessSwitch w = antiWeakness(module);
             if (w.needsSwitch() && w.getSlot() == -1
-                || EntityUtil.isDead(entity)
-                || !module.rotate.getValue().noRotate(ACRotate.Break)
-                    && !module.isNotCheckingRotations()
-                    && !RotationUtil.isLegit(entity))
+                || EntityUtil.isDead(entity))
             {
                 return;
             }
+            // Grim/GCD: do not hard-block attack on strict legit check.
+            // Rotation packet is handled by motion/packet rotation flow.
 
             PlayerInteractEntityC2SPacket packet = PlayerInteractEntityC2SPacket.attack(entity, mc.player.isSneaking());
             SwingTime swingTime = module.breakSwing.getValue();

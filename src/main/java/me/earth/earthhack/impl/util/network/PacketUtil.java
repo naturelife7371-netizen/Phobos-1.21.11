@@ -527,7 +527,8 @@ public class PacketUtil implements Globals
     {
         if (mc.player != null && rotations != null && rotations.length >= 2)
         {
-            doRotation(rotations[0], rotations[1], mc.player.isOnGround());
+            float[] fixed = RotationUtil.fixRotation(new float[]{rotations[0], rotations[1]});
+            doRotation(fixed[0], fixed[1], mc.player.isOnGround());
         }
     }
 
