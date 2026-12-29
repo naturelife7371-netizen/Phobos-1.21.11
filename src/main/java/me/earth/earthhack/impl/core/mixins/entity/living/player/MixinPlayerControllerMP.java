@@ -292,42 +292,9 @@ public abstract class MixinPlayerControllerMP implements IPlayerControllerMP
                 type, player, (short) handler.getRevision()));
     }
 
-    // PingBypass PlayerActionC2SPacket redirects. 1.21.11 constructs dig
-    // packets in sequenced lambdas with an extra sequence argument.
-    @Redirect(
-        method = "*",
-        at = @At(
-            value = "NEW",
-            target = "(Lnet/minecraft/network/packet/c2s/play/" +
-                     "PlayerActionC2SPacket$Action;Lnet/minecraft/util/math/" +
-                     "BlockPos;Lnet/minecraft/util/math/Direction;)" +
-                     "Lnet/minecraft/network/packet/c2s/play/PlayerActionC2SPacket;"))
-    private PlayerActionC2SPacket initDigging3(
-            PlayerActionC2SPacket.Action actionIn,
-            BlockPos posIn,
-            Direction facingIn)
-    {
-        return initDigging(new PlayerActionC2SPacket(
-                actionIn, posIn, facingIn));
-    }
-
-    @Redirect(
-        method = "*",
-        at = @At(
-            value = "NEW",
-            target = "(Lnet/minecraft/network/packet/c2s/play/" +
-                     "PlayerActionC2SPacket$Action;Lnet/minecraft/util/math/" +
-                     "BlockPos;Lnet/minecraft/util/math/Direction;I)" +
-                     "Lnet/minecraft/network/packet/c2s/play/PlayerActionC2SPacket;"))
-    private PlayerActionC2SPacket initDigging4(
-            PlayerActionC2SPacket.Action actionIn,
-            BlockPos posIn,
-            Direction facingIn,
-            int sequence)
-    {
-        return initDigging(new PlayerActionC2SPacket(
-                actionIn, posIn, facingIn, sequence));
-    }
+    // NOTE: PlayerActionC2SPacket NEW redirects removed due to ViaFabricPlus
+    // redirect conflict causing "Ağ Protokolü Hatası" on join.
+    // Digging packet marking is handled elsewhere / skipped for compatibility.
 
     private static PlayerActionC2SPacket initDigging(
             PlayerActionC2SPacket packet)
