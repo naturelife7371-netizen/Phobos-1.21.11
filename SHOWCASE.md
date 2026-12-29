@@ -1,74 +1,84 @@
-# Showcase
+# Showcase (Phobos 1.21.11 / Grim Branch)
 
-A quick overview of what is included in this Fabric 1.21.11 port. All modules,
-settings and GUI pages from the original 3arthh4ck 1.8.5 client are present.
+Overview of the modules and systems included in this Fabric 1.21.11 port, plus the Grim-rotation fixes applied in this branch.
 
-## Client / GUI
+## Grim Rotation / C2S (This Branch)
 
-- **ClickGui** — the main configuration window, with search and category tabs.
-- **HUD**, **TabModule**, **Colors**, **FontMod**, **Notifications** —
-  on-screen information and visual customisation.
-- **ConfigModule**, **Configs**, **SettingsModule** — save, load and manage
-  presets and settings.
-- **PingBypass**, **PbGui**, **PbTeleport**, **PbSync** — ping bypass client
-  tools and their dedicated GUI.
-- **RPC**, **Media**, **ServerModule**, **AccountSpoof**, **Safety**.
+- **GCD Fix (Mouse Sensitivity Grid)**
+  - Central helper: `RotationUtil.getGCD()` and `RotationUtil.fixRotation(...)`
+  - Applies to rotation deltas so packets match valid mouse movement steps.
+- **Central Motion Rotation Patch (C2S)**
+  - `MixinEntityPlayerSP` normalizes modified `MotionUpdateEvent` yaw/pitch before movement packet send.
+  - This makes module rotations consistent for Grim without rewriting every module.
+- **Smoother Integration**
+  - `RotationSmoother` returns GCD-fixed rotations.
+- **AutoCrystal Rotation Path**
+  - AutoCrystal place/break/bypass rotations are GCD-fixed.
+
+### Modules Covered by Central Rotation Fix
+
+All modules that rotate via `MotionUpdateEvent` are covered, including:
+
+- AutoCrystal
+- KillAura / Aura-style combat modules
+- Surround / AutoTrap / SelfTrap / AntiTrap / AntiSurround
+- Scaffold / Block placement helpers
+- SpeedMine / Nuker
+- BowKill / BowSpam / Snowballer / PistonAura
+- Aimbot and other rotation-based modules
 
 ## Combat
 
-- **AutoCrystal**, **AimBot**, **KillAura**, **BowKiller**, **AnvilAura**,
-  **PistonAura**, **BedBomb**, **CrystalBomber**.
-- **AutoArmor**, **Offhand**, **Surround**, **AntiSurround**, **AntiTrap**,
-  **AutoTrap**, **SelfTrap**, **WebAura**, **HoleFiller**.
-- **Criticals**, **FastBow/BowSpam**, **Auto32k**, **Snowballer**,
-  **LegSwitch**.
+- **AutoCrystal** (place/break rotations, timing, switching support)
+- **KillAura**
+- **Offhand**
+- **Surround / SelfTrap / AutoTrap / AntiTrap / AntiSurround**
+- **HoleFiller**
+- **Criticals**
+- **BowKill / BowSpam**
+- **PistonAura**
+- **WebAura**
+- **BedBomb / AnvilAura / Snowballer / LegSwitch / Auto32k**
 
 ## Movement
 
-- **Flight**, **PacketFly**, **ElytraFlight**, **BoatFly**, **Speed**,
-  **IceSpeed**, **FastSwim**, **ReverseStep**, **Step**, **Jesus**.
-- **Anchor**, **Phase**, **NoFall**, **NoSlowDown**, **SafeWalk**,
-  **LongJump**, **HighJump**, **Velocity**, **Timer**, **TickShift**.
+- **Speed / Strafe**
+- **Step / ReverseStep**
+- **NoSlowDown**
+- **Velocity**
+- **ElytraFlight / Flight / PacketFly / BoatFly**
+- **Jesus / LongJump / HighJump / SafeWalk / NoFall / Phase / TickShift**
 
 ## Player
 
-- **AutoMine**, **AutoTool**, **Speedmine**, **Scaffold**, **FastPlace**,
-  **FastEat**, **Reach**, **XCarry**, **Sorter**, **InventorySync**.
-- **Freecam**, **Blink**, **FakePlayer**, **MultiTask**, **Spectate**,
-  **MiddleClickPearl**, **Timer**, **Cleaner**, **NoHunger**.
+- **SpeedMine / AutoMine**
+- **Scaffold / FastPlace**
+- **Freecam / Blink / FakePlayer / Spectate**
+- **XCarry / Sorter / InventorySync / Cleaner / AutoEat / FastEat**
 
 ## Render
 
-- **ESP**, **Nametags**, **Tracers**, **HoleESP**, **VoidESP**, **WayPoints**,
-  **BreadCrumbs**, **Search**, **LogoutSpots**.
-- **Chams**, **CrystalChams**, **HandChams**, **ItemChams**, **PopChams**,
-  **Skeleton**, **XRay**, **Fullbright**, **NoRender**.
-- **Viewmodel**, **Crosshair**, **BlockHighlight**, **Trajectories**,
-  **RainbowEnchant**, **Ambience**, **Weather**, **CameraClip**,
-  **LagOMeter**.
+- **ESP / Nametags / Tracers**
+- **HoleESP / VoidESP / Search**
+- **Chams / CrystalChams / PopChams / HandChams**
+- **Fullbright / NoRender / ViewModel / Trajectories / LogoutSpots**
 
-## Misc
+## Client / Misc
 
-- **Chat**, **Announcer**, **Spammer**, **AntiSpam**, **ToolTips**,
-  **Logger**, **AntiAim**, **AntiVanish**, **AutoReconnect**, **AutoRespawn**.
-- **AutoFish**, **AutoCraft**, **AutoEat**, **AutoLog**, **Nuker**,
-  **Packets**, **PacketDelay**, **PingSpoof**, **TpsSync**, **Tracker**.
-- **RPC**, **SkinBlink**, **TrueDurability**, **ExtraTab**, **Portals**,
-  **NoAFK**.
+- **ClickGui / HUD / Colors / Font / Notifications**
+- **Config / Presets / Settings**
+- **PingBypass / PbGui / PbSync / PbTeleport**
+- **Chat / Spammer / AntiSpam / AutoReconnect / AutoRespawn / RPC / Logger**
 
 ## Commands
 
-Over 40 commands are registered, including:
+40+ commands including:
 
-`+help`, `+module`, `+toggle`, `+bind`, `+config`, `+preset`, `+font`,
-`+friend`, `+enemy`, `+prefix`, `+macro`, `+history`, `+times`, `+say`,
-`+peek`, `+print`, `+packet`, `+hclip`, `+vclip`, `+gamemode`, `+give`,
-`+enchant`, `+kit`, `+proxy`, `+connect`, `+disconnect`, `+folder`,
-`+javascript`, `+reloadresource`, `+pbmodule`, `+pbsync`, `+quit`.
+`+help`, `+module`, `+toggle`, `+bind`, `+config`, `+preset`, `+friend`, `+enemy`,
+`+prefix`, `+macro`, `+history`, `+say`, `+peek`, `+packet`, `+hclip`, `+vclip`,
+`+connect`, `+disconnect`, `+folder`, `+reloadresource`.
 
-## Notes
+## Build Output
 
-- This is a compatibility port. No anti-cheat bypass or "undetected" behavior
-  is claimed or added.
-- See [README.md](README.md) for installation, build instructions and the
-  Discord invite: https://discord.gg/vjd6tgqfED
+- Gradle task: `.\gradlew.bat build`
+- Main jar: `build/libs/earthhack-fabric-1.0.0.jar`

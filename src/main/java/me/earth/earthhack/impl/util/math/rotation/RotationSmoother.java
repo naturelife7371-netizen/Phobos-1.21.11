@@ -66,17 +66,18 @@ public class RotationSmoother
                 || RotationUtil.angle(server, rotations) <= maxAngle)
         {
             rotating = false;
-            return rotations;
+            return RotationUtil.fixRotation(rotations, server);
         }
 
         rotationTicks = 0;
         rotating = true;
-        return RotationUtil.faceSmoothly(server[0],
+        float[] smoothed = RotationUtil.faceSmoothly(server[0],
                                          server[1],
                                          rotations[0],
                                          rotations[1],
                                          maxAngle,
                                          maxAngle);
+        return RotationUtil.fixRotation(smoothed, server);
     }
 
     public void incrementRotationTicks()

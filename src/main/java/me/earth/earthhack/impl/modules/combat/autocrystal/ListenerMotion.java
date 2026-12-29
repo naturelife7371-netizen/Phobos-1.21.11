@@ -85,11 +85,15 @@ final class ListenerMotion extends
                 if (module.rotateMode.getValue() == RotateMode.Smooth) {
                     final float yaw = (yawMouseFilter.smooth(rotations[0] + MathUtil.getRandomInRange(-1.0f, 5.0f), module.smoothSpeed.getValue()));
                     final float pitch = (pitchMouseFilter.smooth(rotations[1] + MathUtil.getRandomInRange(-1.20f, 3.50f), module.smoothSpeed.getValue()));
-                    event.setYaw(yaw);
-                    event.setPitch(pitch);
+                    float[] fixed = RotationUtil.fixRotation(new float[]{yaw, pitch},
+                            new float[]{Managers.ROTATION.getServerYaw(), Managers.ROTATION.getServerPitch()});
+                    event.setYaw(fixed[0]);
+                    event.setPitch(fixed[1]);
                 } else {
-                    event.setYaw(rotations[0]);
-                    event.setPitch(rotations[1]);
+                    float[] fixed = RotationUtil.fixRotation(rotations,
+                            new float[]{Managers.ROTATION.getServerYaw(), Managers.ROTATION.getServerPitch()});
+                    event.setYaw(fixed[0]);
+                    event.setPitch(fixed[1]);
                 }
             } else if (module.rayTraceBypass.getValue()
                 && module.forceBypass.getValue()) {
@@ -103,9 +107,11 @@ final class ListenerMotion extends
                             : rotations[1] < 0.0f
                                 ? rotations[1] + module.rbPitch.getValue()
                                 : rotations[1] - module.rbPitch.getValue();
-
-                    event.setYaw((rotations[0] + module.rbYaw.getValue()) % 360);
-                    event.setPitch(pitch);
+                    float[] fixed = RotationUtil.fixRotation(
+                            new float[]{(rotations[0] + module.rbYaw.getValue()) % 360, pitch},
+                            new float[]{Managers.ROTATION.getServerYaw(), Managers.ROTATION.getServerPitch()});
+                    event.setYaw(fixed[0]);
+                    event.setPitch(fixed[1]);
                 }
             }
         } else {

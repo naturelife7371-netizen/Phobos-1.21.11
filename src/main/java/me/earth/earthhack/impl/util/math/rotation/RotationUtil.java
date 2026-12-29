@@ -445,6 +445,53 @@ public class RotationUtil implements Globals
         return current + updated;
     }
 
+    /**
+     * Minecraft 1.21 GCD (mouse sensitivity) value.
+     * Rotations must align to this grid to bypass Grim rotation checks.
+     */
+    public static float getGCD()
+    {
+        double sensitivity = mc.options.getMouseSensitivity().getValue() * 0.6 + 0.2;
+        double mult = sensitivity * sensitivity * sensitivity * 8.0;
+        return (float) (mult * 0.15);
+    }
+
+    /**
+     * Fixes rotation delta to the mouse-sensitivity GCD grid.
+     * @param rotations target [yaw, pitch]
+     * @param lastRotations previous/server [yaw, pitch]
+     */
+    public static float[] fixRotation(float[] rotations, float[] lastRotations)
+    {
+        float gcd = getGCD();
+        if (gcd <= 0.0f || Float.isNaN(gcd) || Float.isInfinite(gcd))
+        {
+            return new float[]{rotations[0], MathHelper.clamp(rotations[1], -90.0f, 90.0f)};
+        }
+
+        float yawDelta = rotations[0] - lastRotations[0];
+        float pitchDelta = rotations[1] - lastRotations[1];
+
+        float fixedYawDelta = Math.round(yawDelta / gcd) * gcd;
+        float fixedPitchDelta = Math.round(pitchDelta / gcd) * gcd;
+
+        float yaw = lastRotations[0] + fixedYawDelta;
+        float pitch = lastRotations[1] + fixedPitchDelta;
+
+        pitch = MathHelper.clamp(pitch, -90.0f, 90.0f);
+
+        return new float[]{yaw, pitch};
+    }
+
+    /**
+     * Convenience: fix rotations against current server rotations.
+     */
+    public static float[] fixRotation(float[] rotations)
+    {
+        return fixRotation(rotations,
+                new float[]{Managers.ROTATION.getServerYaw(), Managers.ROTATION.getServerPitch()});
+    }
+
     public static int getDirection4D()
     {
         return MathHelper.floor(

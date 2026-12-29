@@ -10,6 +10,7 @@ import me.earth.earthhack.impl.event.events.misc.UpdateEvent;
 import me.earth.earthhack.impl.event.events.movement.BlockPushEvent;
 import me.earth.earthhack.impl.event.events.network.MotionUpdateEvent;
 import me.earth.earthhack.impl.event.events.network.PreMotionUpdateEvent;
+import me.earth.earthhack.impl.managers.Managers;
 import me.earth.earthhack.impl.modules.Caches;
 import me.earth.earthhack.impl.modules.client.rotationbypass.Compatibility;
 import me.earth.earthhack.impl.modules.misc.portals.Portals;
@@ -18,6 +19,7 @@ import me.earth.earthhack.impl.modules.movement.autosprint.mode.SprintMode;
 import me.earth.earthhack.impl.modules.movement.elytraflight.ElytraFlight;
 import me.earth.earthhack.impl.modules.movement.elytraflight.mode.ElytraMode;
 import me.earth.earthhack.impl.modules.player.spectate.Spectate;
+import me.earth.earthhack.impl.util.math.rotation.RotationUtil;
 import me.earth.earthhack.impl.util.minecraft.MovementUtil;
 import me.earth.earthhack.pingbypass.PingBypass;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
@@ -159,6 +161,14 @@ public abstract class MixinEntityPlayerSP extends MixinAbstractClientPlayer
             if (!PingBypass.isConnected())
             {
                 Bus.EVENT_BUS.post(motionEvent);
+                if (motionEvent.isModified())
+                {
+                    float[] fixed = RotationUtil.fixRotation(
+                            new float[]{motionEvent.getYaw(), motionEvent.getPitch()},
+                            new float[]{Managers.ROTATION.getServerYaw(), Managers.ROTATION.getServerPitch()});
+                    motionEvent.setYaw(fixed[0]);
+                    motionEvent.setPitch(fixed[1]);
+                }
                 Entity self = (Entity) (Object) this;
                 self.setPosition(motionEvent.getX(),
                                  motionEvent.getY(),
@@ -207,6 +217,14 @@ public abstract class MixinEntityPlayerSP extends MixinAbstractClientPlayer
             if (!PingBypass.isConnected())
             {
                 Bus.EVENT_BUS.post(motionEvent);
+                if (motionEvent.isModified())
+                {
+                    float[] fixed = RotationUtil.fixRotation(
+                            new float[]{motionEvent.getYaw(), motionEvent.getPitch()},
+                            new float[]{Managers.ROTATION.getServerYaw(), Managers.ROTATION.getServerPitch()});
+                    motionEvent.setYaw(fixed[0]);
+                    motionEvent.setPitch(fixed[1]);
+                }
             }
         }
 
