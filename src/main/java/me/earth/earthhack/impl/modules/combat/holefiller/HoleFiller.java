@@ -53,6 +53,12 @@ public class HoleFiller extends ObbyListenerModule<ListenerObby>
         register(new BooleanSetting("Offhand", false));
     protected final Setting<Boolean> requireOffhand =
         register(new BooleanSetting("RequireOffhand", false));
+    protected final Setting<Boolean> render =
+        register(new BooleanSetting("Render", true));
+    protected final Setting<java.awt.Color> renderColor =
+        register(new me.earth.earthhack.api.setting.settings.ColorSetting("RenderColor", new java.awt.Color(90, 180, 255, 90)));
+    protected final Setting<java.awt.Color> outlineColor =
+        register(new me.earth.earthhack.api.setting.settings.ColorSetting("Outline", new java.awt.Color(90, 180, 255, 200)));
 
     protected List<BlockPos> safes   = Collections.emptyList();
     protected List<BlockPos> unsafes = Collections.emptyList();
@@ -70,6 +76,7 @@ public class HoleFiller extends ObbyListenerModule<ListenerObby>
         super("HoleFiller", Category.Combat);
         this.listeners.clear(); // Remove DisablingModule listeners
         this.listeners.add(this.listener);
+        this.listeners.add(new ListenerRender(this));
         this.setData(new HoleFillerData(this));
     }
 

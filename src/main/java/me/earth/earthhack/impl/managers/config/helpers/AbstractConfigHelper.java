@@ -33,7 +33,7 @@ public abstract class AbstractConfigHelper<C extends Config>
                                 String path)
     {
         this.name = name.trim();
-        this.path = "earthhack" + File.separator + path;
+        this.path = "phobos" + File.separator + path;
     }
 
     protected abstract C create(String name);

@@ -117,6 +117,10 @@ public class KillAura extends EntityTypeModule
         register(new EnumSetting<>("AutoSwitch", AuraSwitch.None));
     protected final Setting<Boolean> silent =
         register(new BooleanSetting("Silent", false));
+    protected final Setting<Boolean> render =
+        register(new BooleanSetting("Render", true));
+    protected final Setting<java.awt.Color> renderColor =
+        register(new me.earth.earthhack.api.setting.settings.ColorSetting("RenderColor", new java.awt.Color(255, 80, 80, 120)));
 
     protected final RotationSmoother rotationSmoother =
             new RotationSmoother(Managers.ROTATION);
@@ -138,6 +142,7 @@ public class KillAura extends EntityTypeModule
         this.listeners.add(new ListenerMotion(this));
         this.listeners.add(new ListenerRiding(this));
         this.listeners.add(new ListenerGameLoop(this));
+        this.listeners.add(new ListenerRender(this));
         this.listeners.add(new ListenerEntityEquipment(this));
         this.setData(new KillAuraData(this));
     }

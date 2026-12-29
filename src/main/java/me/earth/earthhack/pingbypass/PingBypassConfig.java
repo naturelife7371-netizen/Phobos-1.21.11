@@ -62,7 +62,7 @@ public class PingBypassConfig {
     @SuppressWarnings("ResultOfMethodCallIgnored")
     public void load() {
         try {
-            File file = Paths.get("earthhack", "pingbypass.properties").toFile();
+            File file = Paths.get("phobos", "pingbypass.properties").toFile();
             file.getParentFile().mkdirs();
             file.createNewFile();
             properties.load(new FileInputStream(file));

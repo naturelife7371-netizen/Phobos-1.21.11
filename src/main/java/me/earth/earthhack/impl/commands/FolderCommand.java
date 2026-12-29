@@ -22,7 +22,7 @@ public class FolderCommand extends Command
     {
         try
         {
-            Desktop.getDesktop().open(Paths.get("earthhack").toFile());
+            Desktop.getDesktop().open(Paths.get("phobos").toFile());
         }
         catch (IOException e)
         {

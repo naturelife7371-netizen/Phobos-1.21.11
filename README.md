@@ -46,7 +46,7 @@ Output jar:
 
 - Default command prefix: `+` (change with `+prefix`).
 - Open GUI with the `ClickGui` bind (fallback: **Right Shift**).
-- Configs are stored in the `earthhack/` folder in your game directory.
+- Configs are stored in the `phobos/` folder in your game directory.
 
 ## Modules (Overview)
 
