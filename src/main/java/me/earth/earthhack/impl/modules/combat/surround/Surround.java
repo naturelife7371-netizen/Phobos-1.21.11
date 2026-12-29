@@ -99,6 +99,12 @@ public class Surround extends ObbyModule
     public final Setting<Boolean> fixStartPos =
         register(new BooleanSetting("FixStartPos", true))
             .setComplexity(Complexity.Dev);
+    protected final Setting<Boolean> render =
+        register(new BooleanSetting("Render", true));
+    protected final Setting<java.awt.Color> renderColor =
+        register(new me.earth.earthhack.api.setting.settings.ColorSetting("RenderColor", new java.awt.Color(120, 255, 120, 70)));
+    protected final Setting<java.awt.Color> outlineColor =
+        register(new me.earth.earthhack.api.setting.settings.ColorSetting("Outline", new java.awt.Color(120, 255, 120, 200)));
 
     /** A Listener for the SetDeadManager (Instant + Sound). */
     protected final ListenerSound soundObserver = new ListenerSound(this);
@@ -125,6 +131,7 @@ public class Surround extends ObbyModule
         this.listeners.add(new ListenerExplosion(this));
         this.listeners.add(new ListenerSpawnObject(this));
         this.listeners.add(new ListenerTeleport(this));
+        this.listeners.add(new ListenerRender(this));
         this.setData(new SurroundData(this));
     }
 
