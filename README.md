@@ -61,7 +61,7 @@ See [SHOWCASE.md](SHOWCASE.md) for the full list.
 
 - This is a port/compatibility project. Behavior depends on server, config, ping, and module settings.
 - Grim branch changes are focused on rotation packet correctness (GCD + C2S motion packet flow).
-
+**WIP**
 ## Credits
 
 - Original 3arthh4ck/Phobos base by **3arthqu4ke** and contributors.
